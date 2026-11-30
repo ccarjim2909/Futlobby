@@ -1,0 +1,19 @@
+{
+  "version": 2,
+  "skills": {
+    "react-best-practices": {
+      "source": "bobum/opencode-skills",
+      "commit": "4bd8ab3bb9ba80af2c7f3c5db50615a1240b0aaf",
+      "sourceType": "github",
+      "skillPath": ".opencode/skills/react-best-practices/SKILL.md",
+      "computedHash": "d0f961f4dc0eca1a807e5079b74de5c43f47c5ffc5c5397db5f16db02960754f"
+    },
+    "testing-quality": {
+      "source": "sudeeppatgar/fullstack-skills",
+      "commit": "210febc5b084c327985a80a488c282c1efe26fd4",
+      "sourceType": "github",
+      "skillPath": "skills/testing-quality/SKILL.md",
+      "computedHash": "88e1d7428708344063469cd3cd1c95d6bd65e2b37edb3456e75ce00827d3ec11"
+    }
+  }
+}
