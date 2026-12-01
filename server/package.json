@@ -1,0 +1,24 @@
+{
+  "name": "futlobby-server",
+  "version": "1.0.0",
+  "type": "module",
+  "description": "Servidor backend de Futlobby (Express + Mongoose)",
+  "main": "src/server.js",
+  "scripts": {
+    "dev": "node --watch --env-file-if-exists=.env src/server.js",
+    "lint": "eslint .",
+    "test": "vitest run"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "dependencies": {
+    "express": "^4.19.2",
+    "mongoose": "^8.0.0"
+  },
+  "devDependencies": {
+    "eslint": "^8.57.0",
+    "supertest": "^6.3.4",
+    "vitest": "^1.6.0"
+  }
+}

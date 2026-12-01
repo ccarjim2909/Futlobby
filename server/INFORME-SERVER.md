@@ -1,0 +1,290 @@
+# Informe del servidor — Futlobby (Sprint 1, Issue #3)
+
+Documento vivo que registra los trozos implementados, la función de cada archivo y el recorrido de las peticiones por la aplicación y la base de datos. Sirve de apoyo para el review del equipo.
+
+---
+
+## TROZO 1 — Proyecto y herramientas
+
+### Archivos creados
+
+| Archivo | Función |
+|---|---|
+| `server/package.json` | Manifiesto del proyecto npm. Define `"type": "module"` (ES modules), scripts `dev`, `lint` y `test`, y las dependencias `express`, `mongoose` (producción) y `vitest`, `supertest`, `eslint` (desarrollo). |
+| `server/package-lock.json` | Bloquea las versiones exactas de las dependencias instaladas. Generado por `npm install`. |
+| `server/eslint.config.js` | Configuración de ESLint en formato Flat Config: JavaScript, detección de problemas, módulos ES, entorno Node, sin framework ni TypeScript. |
+| `server/.env.example` | Ejemplo de variables de entorno sin valores reales: `MONGODB_URI` y `PORT`. Se debe copiar a `.env` para configurar el entorno local. |
+| `server/.env` | Copia local de `.env.example` con los valores de tu ordenador. Ignorado por git (no se sube al repositorio). |
+| `DECISIONES.md` (raíz) | Registro de decisiones técnicas aprobadas para el servidor: stack, ES modules, conexión compartida de Mongoose, puertos, etc. |
+
+### Archivo editado
+
+| Archivo | Cambio |
+|---|---|
+| `.gitignore` (raíz) | Se añadió `.env` junto al ya existente `node_modules/`. |
+
+### Estado del recorrido de peticiones
+
+El servidor está montado y funcionando. `server.js` conecta a MongoDB al arrancar y luego llama a `app.listen(PORT)`. Una petición a `http://localhost:3000/api/health` recibe respuesta `200` con `{"status":"ok","db":"up"}`.
+
+### Comprobaciones realizadas
+
+- `npm run lint` (desde `server/`): ✅ sin problemas de ESLint.
+- `npm test` (desde `server/`): ⚠️ Vitest está configurado, pero aún no hay archivos de prueba (se crean en el TROZO 4).
+
+### Nota sobre el puerto 3000
+
+Se ha elegido el puerto **3000** porque es el puerto por defecto convencional en entornos de desarrollo **MERN** (MongoDB, Express, React, Node.js). No es un puerto reservado técnicamente, pero es ampliamente reconocido por la comunidad como el puerto estándar para servidores Express en desarrollo local, lo que facilita que cualquier compañero del equipo sepa en qué puerto encontrar la API sin necesidad de consultar documentación adicional. El valor se define en `server/.env.example` como `PORT=3000` y se lee desde `process.env.PORT` en `server/src/config/index.js`, con un valor por defecto de 3000 si la variable no está definida.
+
+---
+
+## TROZO 2 — Configuración y arranque ✅ COMPLETADO
+
+### Archivos creados
+
+| Archivo | Función |
+|---|---|
+| `server/src/config/index.js` | Lee `process.env.MONGODB_URI` y `process.env.PORT`. Exporta `{ PORT, MONGODB_URI }` y la función `connectDB()`, que llama a `mongoose.connect(uri, { serverSelectionTimeoutMS: 5000 })`. Si falta la URI o falla la conexión, muestra un mensaje claro sin revelar la URI y termina con `process.exit(1)`. |
+| `server/src/controllers/health.js` | Exporta `getHealth(req, res)`. Comprueba que la conexión de Mongoose esté abierta (`readyState === 1`). Si no, devuelve 503 `{ status: 'error', db: 'down' }`. Si está abierta, ejecuta `mongoose.connection.db.command({ ping: 1 })` dentro de un try: si responde, devuelve 200 `{ status: 'ok', db: 'up' }`; si lanza error, devuelve 503. |
+| `server/src/routes/health.js` | Crea un `Router()` de Express, registra `router.get('/', getHealth)` y exporta el router por defecto. |
+| `server/src/middlewares/notFound.js` | Exporta `notFound(req, res, next)`. Tras el router, pasa a `next` un error con `status: 404` y mensaje `'Route not found'`. |
+| `server/src/middlewares/errorHandler.js` | Exporta `errorHandler(err, req, res, next)`. Responde en JSON con `res.status(err.status || 500).json({ error: err.message })`, sin trazas de pila. |
+| `server/src/app.js` | Crea la app con `express()`. Importa el router de `./routes/health.js` y lo monta con `app.use('/api/health', router)`. Luego monta `notFound` y finalmente `errorHandler`. Exporta `app` por defecto. |
+| `server/src/server.js` | Punto de entrada. Importa `app` de `./app.js` y la configuración de `./config/index.js`. Comprueba la URI, espera `connectDB()` y, solo tras conectar, llama a `app.listen(PORT)` indicando el puerto por terminal. |
+
+### Recorrido de la petición `GET /api/health`
+
+```
+CLIENTE → GET http://localhost:3000/api/health
+  ▼
+server.js (ya conectó a MongoDB al arrancar mediante connectDB())
+  ▼
+app.js → app.use('/api/health', healthRouter)
+  ▼
+routes/health.js → router.get('/', getHealth)
+  ▼
+controllers/health.js → mongoose.connection.db.command({ ping: 1 })
+  ▼
+  ├─ MongoDB responde → res.status(200).json({ status: 'ok', db: 'up' })
+  └─ error / sin conexión → res.status(503).json({ status: 'error', db: 'down' })
+```
+
+### Recorrido de una ruta desconocida (`GET /api/no-existe`)
+
+```
+CLIENTE → GET http://localhost:3000/api/no-existe
+  ▼
+app.js → no coincide con /api/health
+  ▼
+middlewares/notFound.js → next(Object.assign(new Error('Route not found'), { status: 404 }))
+  ▼
+middlewares/errorHandler.js → res.status(404).json({ error: 'Route not found' })
+```
+
+### Comprobaciones realizadas
+
+- `npm run lint` (desde `server/`): ✅ sin problemas de ESLint.
+- `npm run dev` (desde `server/`, con MongoDB activo): ✅ imprime "MongoDB connected" y "API listening on http://localhost:3000", proceso se queda abierto.
+- `curl -i http://localhost:3000/api/health`: ✅ `200` con `{"status":"ok","db":"up"}`.
+- `curl -i http://localhost:3000/api/no-existe`: ✅ `404` con JSON `{"error":"Route not found"}`.
+
+---
+
+## TROZO 3 — Health, 404 y errores ✅ COMPLETADO (implementado dentro del TROZO 2)
+
+### Archivos creados
+
+| Archivo | Función |
+|---|---|
+| `server/src/controllers/health.js` | Exporta `getHealth(req, res)`. Comprueba que la conexión de Mongoose esté abierta (`readyState === 1`). Si no, devuelve 503 `{ status: 'error', db: 'down' }`. Si está abierta, ejecuta `mongoose.connection.db.command({ ping: 1 })` dentro de un try: si responde, devuelve 200 `{ status: 'ok', db: 'up' }`; si lanza error, devuelve 503. |
+| `server/src/routes/health.js` | Crea un `Router()` de Express, registra `router.get('/', getHealth)` y exporta el router por defecto. Conecta el controlador con la ruta `/api/health`. |
+| `server/src/middlewares/notFound.js` | Exporta `notFound(req, res, next)`. Tras el router, pasa a `next` un error con `status: 404` y mensaje `'Route not found'`. |
+| `server/src/middlewares/errorHandler.js` | Exporta `errorHandler(err, req, res, next)`. Manejador central de errores mejorado: valida que `err.status` sea un número entre 400 y 599 (500 por defecto), usa `err.message` o `"Internal Server Error"` por defecto, imprime el stack en consola solo si no es entorno de producción, y responde siempre con JSON válido `{ error: <string> }` sin revelar trazas al cliente. |
+
+### Recorrido de la petición `GET /api/health`
+
+```
+CLIENTE → GET http://localhost:3000/api/health
+  ▼
+server.js (ya conectó a MongoDB al arrancar mediante connectDB())
+  ▼
+app.js → app.use('/api/health', healthRouter)
+  ▼
+routes/health.js → router.get('/', getHealth)
+  ▼
+controllers/health.js → mongoose.connection.db.command({ ping: 1 })
+  ▼
+  ├─ MongoDB responde → res.status(200).json({ status: 'ok', db: 'up' })
+  └─ error / sin conexión → res.status(503).json({ status: 'error', db: 'down' })
+```
+
+### Recorrido de una ruta desconocida (`GET /api/no-existe`)
+
+```
+CLIENTE → GET http://localhost:3000/api/no-existe
+  ▼
+app.js → no coincide con /api/health
+  ▼
+middlewares/notFound.js → next(Object.assign(new Error('Route not found'), { status: 404 }))
+  ▼
+middlewares/errorHandler.js → res.status(404).json({ error: 'Route not found' })
+```
+
+### Comprobaciones realizadas
+
+- `npm run lint` (desde `server/`): ✅ sin problemas de ESLint.
+- `npm run dev` (desde `server/`, con MongoDB activo): ✅ imprime "MongoDB connected" y "API listening on http://localhost:3000", proceso se queda abierto.
+- `curl -i http://localhost:3000/api/health`: ✅ `200` con `{"status":"ok","db":"up"}`.
+- `curl -i http://localhost:3000/api/no-existe`: ✅ `404` con JSON `{"error":"Route not found"}`.
+
+---
+
+---
+
+## TROZO 4 — Pruebas con Vitest y Supertest ✅ COMPLETADO
+
+### Archivos creados
+
+| Archivo | Función |
+|---|---|
+| `server/tests/health.test.js` | Importa `it`, `expect`, `beforeAll`, `afterAll` de vitest, `request` de supertest, `mongoose` y `app` de `../src/app.js`. En `beforeAll` conecta a `mongodb://127.0.0.1:27017/cata_test`. En `afterAll` desconecta con `mongoose.disconnect()`. Prueba que `GET /api/health` devuelve `200` con `{ status: 'ok', db: 'up' }`. |
+| `server/tests/healthDown.test.js` | Importa `it`, `expect` de vitest, `request` de supertest y `app` de `../src/app.js` **sin abrir conexión**. Exige que `GET /api/health` devuelva `503` con `{ status: 'error', db: 'down' }`. |
+
+### Recorrido de la prueba correcta (`health.test.js`)
+
+```
+Vitest ejecuta beforeAll
+  ▼
+mongoose.connect('mongodb://127.0.0.1:27017/cata_test')
+  ▼
+request(app).get('/api/health')
+  ▼
+app.js → router.get('/', getHealth)
+  ▼
+controllers/health.js → mongoose.connection.db.command({ ping: 1 })
+  ▼
+MongoDB responde → res.status(200).json({ status: 'ok', db: 'up' })
+  ▼
+supertest verifica status 200 y cuerpo exacto
+  ▼
+afterAll: mongoose.disconnect()
+```
+
+### Recorrido de la prueba de error (`healthDown.test.js`)
+
+```
+Vitest ejecuta el test
+  ▼
+request(app).get('/api/health')  (sin conexión previa)
+  ▼
+app.js → router.get('/', getHealth)
+  ▼
+controllers/health.js → mongoose.connection.readyState !== 1
+  ▼
+Sin conexión abierta → res.status(503).json({ status: 'error', db: 'down' })
+  ▼
+supertest verifica status 503 y cuerpo exacto
+```
+
+### Comprobaciones realizadas
+
+- `npm test` (desde `server/`, con MongoDB activo en `127.0.0.1:27017`): ✅ `Test Files 2 passed (2)` y `Tests 2 passed (2)`.
+- `npm run lint` (desde `server/`): ✅ sin problemas de ESLint.
+
+### Prerrequisitos
+
+- MongoDB activo en `127.0.0.1:27017`.
+- Express no necesita estar arrancado (supertest usa la app en memoria).
+- La BD `cata_test` se crea automáticamente al conectar.
+
+---
+
+## Pruebas de verificación manual (realizadas en terminal)
+
+Estas pruebas se ejecutaron directamente en la terminal del desarrollador para validar el comportamiento de punto a punto del servidor.
+
+### 1. Parar MongoDB y ejecutar pruebas
+
+**Comando:** `sudo systemctl stop mongodb`
+
+| Prueba | Resultado observado | Estado |
+|---|---|---|
+| `npx vitest run tests/health.test.js` | Falló con timeout en `beforeAll` (no puede conectar a MongoDB) | ✅ Esperado |
+| `npx vitest run tests/healthDown.test.js` | Pasó: `503 { status: 'error', db: 'down' }` | ✅ Correcto |
+
+**Comando:** `sudo systemctl start mongodb` (para restaurar el servicio)
+
+### 2. Cambiar temporalmente el código a `status(201)` en el controlador
+
+**Comando:** `sed -i 's/status(200)/status(201)/' src/controllers/health.js`
+
+| Prueba | Resultado observado | Estado |
+|---|---|---|
+| `npm test` | Falló: `expected 200 "OK", got 201 "Created"` | ✅ Correcto (la prueba detecta el cambio) |
+
+**Comando:** `sed -i 's/status(201)/status(200)/' src/controllers/health.js` (revertido)
+
+### 3. Falta `MONGODB_URI` en el entorno
+
+**Comando:** `mv .env .env.bak && node --env-file-if-exists=.env src/server.js; echo "exit=$status"`
+
+| Resultado observado | Estado |
+|---|---|
+| `Error: falta la variable de entorno MONGODB_URI. Copia server/.env.example a server/.env y rellena los valores.`<br>`exit=1` | ✅ Correcto: mensaje claro y salida con código 1 |
+
+**Comando:** `mv .env.bak .env` (restaurado)
+
+### 4. URI inválida (puerto incorrecto)
+
+**Comando:** `env MONGODB_URI=mongodb://127.0.0.1:27018/cata node --env-file-if-exists=.env src/server.js; echo "exit=$status"`
+
+| Resultado observado | Estado |
+|---|---|
+| `Error conectando a MongoDB. Comprueba que la URI es correcta y que el servidor de MongoDB está activo.`<br>`exit=1` | ✅ Correcto: mensaje claro sin revelar la URI, salida con código 1 |
+
+### 5. Arranque correcto y pruebas HTTP con `curl`
+
+**Comando:** `npm run dev` (con MongoDB activo)
+
+| Salida observada | Estado |
+|---|---|
+| `MongoDB connected`<br>`API listening on http://localhost:3000` | ✅ Correcto |
+
+**Pruebas con `curl -i`:**
+
+| Endpoint | Código | Cuerpo observado | Estado |
+|---|---|---|---|
+| `GET /api/health` | `200 OK` | `{"status":"ok","db":"up"}` | ✅ Correcto |
+| `GET /api/no-existe` | `404 Not Found` | `{"error":"Route not found"}` (JSON) | ✅ Correcto |
+| `POST /api/health` | `404 Not Found` | `{"error":"Route not found"}` (JSON) | ✅ Correcto (solo existe GET) |
+
+### 6. Verificación de variables de entorno
+
+| Archivo | Presente | Comentario |
+|---|---|---|
+| `server/.env` | ✅ | Copia local para el ordenador del desarrollador |
+| `server/.env.example` | ✅ | Sin valores reales, sirve de plantilla |
+| Raíz `.gitignore` | ✅ | Contiene `node_modules/` y `.env` |
+
+---
+
+## Estado final para commit
+
+Todos los archivos del servidor están creados, verificados y documentados:
+
+| Área | Archivos | Estado |
+|---|---|---|
+| Proyecto | `package.json`, `package-lock.json`, `eslint.config.js`, `.env.example`, `.env` | ✅ |
+| Decisiones | `DECISIONES.md` (raíz) | ✅ |
+| Configuración | `src/config/index.js` | ✅ |
+| Arranque | `src/server.js`, `src/app.js` | ✅ |
+| Rutas | `src/routes/health.js` | ✅ |
+| Controladores | `src/controllers/health.js` | ✅ |
+| Middlewares | `src/middlewares/notFound.js`, `src/middlewares/errorHandler.js` | ✅ |
+| Modelos | `src/models/` (vacía, pendiente para esquemas futuros) | ✅ |
+| Pruebas | `tests/health.test.js`, `tests/healthDown.test.js` | ✅ |
+| Documentación | `INFORME-SERVER.md`, `README.md` | ✅ |
+| Linter | `npm run lint` | ✅ Sin problemas |
+| Pruebas | `npm test` | ✅ 2 tests pasados |
+
+No hay tareas pendientes para el issue #3 del servidor.
