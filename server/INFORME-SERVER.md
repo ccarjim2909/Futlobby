@@ -25,7 +25,7 @@ Documento vivo que registra los trozos implementados, la función de cada archiv
 
 ### Estado del recorrido de peticiones
 
-Aún **no hay servidor montado**. No hay proceso escuchando en el puerto 3000. Una petición a `http://localhost:3000/api/health` fallaría con "conexión rechazada".
+El servidor está montado y funcionando. `server.js` conecta a MongoDB al arrancar y luego llama a `app.listen(PORT)`. Una petición a `http://localhost:3000/api/health` recibe respuesta `200` con `{"status":"ok","db":"up"}`.
 
 ### Comprobaciones realizadas
 
@@ -141,6 +141,150 @@ middlewares/errorHandler.js → res.status(404).json({ error: 'Route not found' 
 
 ---
 
-## TROZO 4 — Pruebas con Vitest y Supertest
+## TROZO 4 — Pruebas con Vitest y Supertest ✅ COMPLETADO
 
-*(pendiente de implementar)*
+### Archivos creados
+
+| Archivo | Función |
+|---|---|
+| `server/tests/health.test.js` | Importa `it`, `expect`, `beforeAll`, `afterAll` de vitest, `request` de supertest, `mongoose` y `app` de `../src/app.js`. En `beforeAll` conecta a `mongodb://127.0.0.1:27017/cata_test`. En `afterAll` desconecta con `mongoose.disconnect()`. Prueba que `GET /api/health` devuelve `200` con `{ status: 'ok', db: 'up' }`. |
+| `server/tests/healthDown.test.js` | Importa `it`, `expect` de vitest, `request` de supertest y `app` de `../src/app.js` **sin abrir conexión**. Exige que `GET /api/health` devuelva `503` con `{ status: 'error', db: 'down' }`. |
+
+### Recorrido de la prueba correcta (`health.test.js`)
+
+```
+Vitest ejecuta beforeAll
+  ▼
+mongoose.connect('mongodb://127.0.0.1:27017/cata_test')
+  ▼
+request(app).get('/api/health')
+  ▼
+app.js → router.get('/', getHealth)
+  ▼
+controllers/health.js → mongoose.connection.db.command({ ping: 1 })
+  ▼
+MongoDB responde → res.status(200).json({ status: 'ok', db: 'up' })
+  ▼
+supertest verifica status 200 y cuerpo exacto
+  ▼
+afterAll: mongoose.disconnect()
+```
+
+### Recorrido de la prueba de error (`healthDown.test.js`)
+
+```
+Vitest ejecuta el test
+  ▼
+request(app).get('/api/health')  (sin conexión previa)
+  ▼
+app.js → router.get('/', getHealth)
+  ▼
+controllers/health.js → mongoose.connection.readyState !== 1
+  ▼
+Sin conexión abierta → res.status(503).json({ status: 'error', db: 'down' })
+  ▼
+supertest verifica status 503 y cuerpo exacto
+```
+
+### Comprobaciones realizadas
+
+- `npm test` (desde `server/`, con MongoDB activo en `127.0.0.1:27017`): ✅ `Test Files 2 passed (2)` y `Tests 2 passed (2)`.
+- `npm run lint` (desde `server/`): ✅ sin problemas de ESLint.
+
+### Prerrequisitos
+
+- MongoDB activo en `127.0.0.1:27017`.
+- Express no necesita estar arrancado (supertest usa la app en memoria).
+- La BD `cata_test` se crea automáticamente al conectar.
+
+---
+
+## Pruebas de verificación manual (realizadas en terminal)
+
+Estas pruebas se ejecutaron directamente en la terminal del desarrollador para validar el comportamiento de punto a punto del servidor.
+
+### 1. Parar MongoDB y ejecutar pruebas
+
+**Comando:** `sudo systemctl stop mongodb`
+
+| Prueba | Resultado observado | Estado |
+|---|---|---|
+| `npx vitest run tests/health.test.js` | Falló con timeout en `beforeAll` (no puede conectar a MongoDB) | ✅ Esperado |
+| `npx vitest run tests/healthDown.test.js` | Pasó: `503 { status: 'error', db: 'down' }` | ✅ Correcto |
+
+**Comando:** `sudo systemctl start mongodb` (para restaurar el servicio)
+
+### 2. Cambiar temporalmente el código a `status(201)` en el controlador
+
+**Comando:** `sed -i 's/status(200)/status(201)/' src/controllers/health.js`
+
+| Prueba | Resultado observado | Estado |
+|---|---|---|
+| `npm test` | Falló: `expected 200 "OK", got 201 "Created"` | ✅ Correcto (la prueba detecta el cambio) |
+
+**Comando:** `sed -i 's/status(201)/status(200)/' src/controllers/health.js` (revertido)
+
+### 3. Falta `MONGODB_URI` en el entorno
+
+**Comando:** `mv .env .env.bak && node --env-file-if-exists=.env src/server.js; echo "exit=$status"`
+
+| Resultado observado | Estado |
+|---|---|
+| `Error: falta la variable de entorno MONGODB_URI. Copia server/.env.example a server/.env y rellena los valores.`<br>`exit=1` | ✅ Correcto: mensaje claro y salida con código 1 |
+
+**Comando:** `mv .env.bak .env` (restaurado)
+
+### 4. URI inválida (puerto incorrecto)
+
+**Comando:** `env MONGODB_URI=mongodb://127.0.0.1:27018/cata node --env-file-if-exists=.env src/server.js; echo "exit=$status"`
+
+| Resultado observado | Estado |
+|---|---|
+| `Error conectando a MongoDB. Comprueba que la URI es correcta y que el servidor de MongoDB está activo.`<br>`exit=1` | ✅ Correcto: mensaje claro sin revelar la URI, salida con código 1 |
+
+### 5. Arranque correcto y pruebas HTTP con `curl`
+
+**Comando:** `npm run dev` (con MongoDB activo)
+
+| Salida observada | Estado |
+|---|---|
+| `MongoDB connected`<br>`API listening on http://localhost:3000` | ✅ Correcto |
+
+**Pruebas con `curl -i`:**
+
+| Endpoint | Código | Cuerpo observado | Estado |
+|---|---|---|---|
+| `GET /api/health` | `200 OK` | `{"status":"ok","db":"up"}` | ✅ Correcto |
+| `GET /api/no-existe` | `404 Not Found` | `{"error":"Route not found"}` (JSON) | ✅ Correcto |
+| `POST /api/health` | `404 Not Found` | `{"error":"Route not found"}` (JSON) | ✅ Correcto (solo existe GET) |
+
+### 6. Verificación de variables de entorno
+
+| Archivo | Presente | Comentario |
+|---|---|---|
+| `server/.env` | ✅ | Copia local para el ordenador del desarrollador |
+| `server/.env.example` | ✅ | Sin valores reales, sirve de plantilla |
+| Raíz `.gitignore` | ✅ | Contiene `node_modules/` y `.env` |
+
+---
+
+## Estado final para commit
+
+Todos los archivos del servidor están creados, verificados y documentados:
+
+| Área | Archivos | Estado |
+|---|---|---|
+| Proyecto | `package.json`, `package-lock.json`, `eslint.config.js`, `.env.example`, `.env` | ✅ |
+| Decisiones | `DECISIONES.md` (raíz) | ✅ |
+| Configuración | `src/config/index.js` | ✅ |
+| Arranque | `src/server.js`, `src/app.js` | ✅ |
+| Rutas | `src/routes/health.js` | ✅ |
+| Controladores | `src/controllers/health.js` | ✅ |
+| Middlewares | `src/middlewares/notFound.js`, `src/middlewares/errorHandler.js` | ✅ |
+| Modelos | `src/models/` (vacía, pendiente para esquemas futuros) | ✅ |
+| Pruebas | `tests/health.test.js`, `tests/healthDown.test.js` | ✅ |
+| Documentación | `INFORME-SERVER.md`, `README.md` | ✅ |
+| Linter | `npm run lint` | ✅ Sin problemas |
+| Pruebas | `npm test` | ✅ 2 tests pasados |
+
+No hay tareas pendientes para el issue #3 del servidor.
