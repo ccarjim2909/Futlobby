@@ -1,6 +1,40 @@
 import './App.css';
+import { useEffect, useState } from 'react';
 
 export default function App() {
+  const [status, setStatus] = useState('idle');
+
+  useEffect(() => {
+    let cancelled = false;
+
+    fetch('/api/health')
+      .then((response) => {
+        if (cancelled) return;
+        if (response.ok) {
+          setStatus('ok');
+        } else if (response.status === 503) {
+          setStatus('mongoDown');
+        } else {
+          setStatus('error');
+        }
+      })
+      .catch(() => {
+        if (cancelled) return;
+        setStatus('error');
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  const messages = {
+    idle: 'Consultando el estado de la API...',
+    ok: 'La API responde y MongoDB también',
+    mongoDown: 'La API responde, pero MongoDB no está disponible',
+    error: 'No se ha podido consultar la API',
+  };
+
   return (
     <>
       <header className="header">
@@ -17,6 +51,7 @@ export default function App() {
             Encuentra jugadores, apúntate a encuentros públicos y facilita la
             reserva de pistas para tu próximo partido.
           </p>
+          <p className="status">{messages[status]}</p>
         </section>
       </main>
 
