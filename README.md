@@ -17,7 +17,7 @@ La dificultad para organizar partidos de fútbol de diferentes niveles de habili
 ## Stack
 Frontend React SPA, Node.js + Express, MongoDB + Mongoose.
 
-## Cómo arrancarlo (sprint "La cata" #156)
+## Cómo arrancarlo
 
 Esta guía cubre el ciclo de desarrollo local del sprint: clonar, configurar variables de entorno, instalar dependencias, ejecutar lint y pruebas, y arrancar cliente y servidor.
 
