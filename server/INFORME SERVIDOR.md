@@ -167,8 +167,6 @@ middlewares/errorHandler.js → res.status(404).json({ error: 'Route not found' 
 
 ---
 
----
-
 ## TROZO 4 — Pruebas con Vitest y Supertest ✅ COMPLETADO
 
 ### Archivos creados
@@ -224,43 +222,6 @@ supertest verifica status 503 y cuerpo exacto
 - MongoDB activo en `127.0.0.1:27017`.
 - Express no necesita estar arrancado (supertest usa la app en memoria).
 - La BD `cata_test` se crea automáticamente al conectar.
-
----
-
-## Modelo `User` (Mongoose)
-
-### Archivo creado
-
-| Archivo | Función |
-|---|---|
-| `server/src/models/User.js` | Esquema y modelo de Mongoose para usuarios de FutLobby. Incluye validaciones, índices únicos, virtual `skillLevelLabel` y `pre('save')` para hashear la contraseña con `bcryptjs`. |
-
-### Diseño del esquema
-
-| Campo | Tipo | Requisitos |
-|---|---|---|
-| `name` | String | `required: true`, `trim: true` |
-| `username` | String | `required: true`, `unique: true`, `trim: true`, `lowercase: true` |
-| `email` | String | `required: true`, `unique: true`, `lowercase: true`, `trim: true`, `match` con regex válido |
-| `password` | String | `required: true`, `select: false` |
-| `isGoalkeeper` | Boolean | `default: false` (opcional) |
-| `skillLevel` | Number | opcional, `min: 1`, `max: 10` |
-| `skillLevelLabel` | virtual | solo lectura: 1-3 'principiante', 4-7 'intermedio', 8-10 'avanzado' |
-| `timestamps` | — | `createdAt`, `updatedAt` |
-
-### Middleware `pre('save')`
-
-Si el campo `password` se modificó o es nuevo, se hashea automáticamente con `bcryptjs.hash(password, 10)` antes de guardar. Si no se tocó la contraseña, no hace nada.
-
-### Dependencia añadida
-
-- `bcryptjs` (versión pura JavaScript, sin compilación nativa) instalada en `server/package.json`.
-
-### Comprobaciones realizadas
-
-- `npm run lint` (desde `server/`): ✅ sin problemas de ESLint.
-- `node --check src/models/User.js`: ✅ sintaxis JavaScript válida.
-- `npm test`: ✅ 2 tests pasados (no rompe las pruebas existentes).
 
 ---
 
@@ -333,7 +294,7 @@ Estas pruebas se ejecutaron directamente en la terminal del desarrollador para v
 
 ---
 
-## Estado final para commit
+## Estado final para commit (parte servidor)
 
 Todos los archivos del servidor están creados, verificados y documentados:
 
@@ -346,12 +307,7 @@ Todos los archivos del servidor están creados, verificados y documentados:
 | Rutas | `src/routes/health.js` | ✅ |
 | Controladores | `src/controllers/health.js` | ✅ |
 | Middlewares | `src/middlewares/notFound.js`, `src/middlewares/errorHandler.js` | ✅ |
-| Modelos | `src/models/User.js` (esquema de usuario con hasheo de contraseña) | ✅ |
 | Pruebas | `tests/health.test.js`, `tests/healthDown.test.js` | ✅ |
-| Documentación | `INFORME-SERVER.md`, `README.md` | ✅ |
+| Documentación | `INFORME SERVIDOR.md`, `README.md` | ✅ |
 | Linter | `npm run lint` | ✅ Sin problemas |
 | Pruebas | `npm test` | ✅ 2 tests pasados |
-
-- Archivos creados: src/routes/auth.js, src/controllers/auth.controller.js, src/middlewares/validateRegister.js
-  Recorrido de la petición POST /api/auth/register
-  Comprobaciones: npm run lint, node --check, npm test
