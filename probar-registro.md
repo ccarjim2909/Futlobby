@@ -151,6 +151,8 @@ db.users.findOne({ email: "juan@example.com" }, { password: 0 })
 4. Abre la colección `users`.
 5. Deberías ver el documento del usuario que acabas de registrar.
 
+![Captura de registro](src/img/testregistro.png)
+
 ---
 
 ## 7. Detener los servidores
@@ -168,3 +170,4 @@ En cada terminal donde tengas corriendo `npm run dev`, presiona `Ctrl+C` para de
 | 3 | Abrir `http://localhost:5173` | — |
 | 4 | Registrar usuario y revisar Red → 201 | — |
 | 5 | `mongosh` → `use cata` → `db.users.find()` | — |
+
