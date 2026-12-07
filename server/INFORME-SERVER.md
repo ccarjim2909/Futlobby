@@ -199,6 +199,43 @@ supertest verifica status 503 y cuerpo exacto
 
 ---
 
+## Modelo `User` (Mongoose)
+
+### Archivo creado
+
+| Archivo | Función |
+|---|---|
+| `server/src/models/User.js` | Esquema y modelo de Mongoose para usuarios de FutLobby. Incluye validaciones, índices únicos, virtual `skillLevelLabel` y `pre('save')` para hashear la contraseña con `bcryptjs`. |
+
+### Diseño del esquema
+
+| Campo | Tipo | Requisitos |
+|---|---|---|
+| `name` | String | `required: true`, `trim: true` |
+| `username` | String | `required: true`, `unique: true`, `trim: true`, `lowercase: true` |
+| `email` | String | `required: true`, `unique: true`, `lowercase: true`, `trim: true`, `match` con regex válido |
+| `password` | String | `required: true`, `select: false` |
+| `isGoalkeeper` | Boolean | `default: false` (opcional) |
+| `skillLevel` | Number | opcional, `min: 1`, `max: 10` |
+| `skillLevelLabel` | virtual | solo lectura: 1-3 'principiante', 4-7 'intermedio', 8-10 'avanzado' |
+| `timestamps` | — | `createdAt`, `updatedAt` |
+
+### Middleware `pre('save')`
+
+Si el campo `password` se modificó o es nuevo, se hashea automáticamente con `bcryptjs.hash(password, 10)` antes de guardar. Si no se tocó la contraseña, no hace nada.
+
+### Dependencia añadida
+
+- `bcryptjs` (versión pura JavaScript, sin compilación nativa) instalada en `server/package.json`.
+
+### Comprobaciones realizadas
+
+- `npm run lint` (desde `server/`): ✅ sin problemas de ESLint.
+- `node --check src/models/User.js`: ✅ sintaxis JavaScript válida.
+- `npm test`: ✅ 2 tests pasados (no rompe las pruebas existentes).
+
+---
+
 ## Pruebas de verificación manual (realizadas en terminal)
 
 Estas pruebas se ejecutaron directamente en la terminal del desarrollador para validar el comportamiento de punto a punto del servidor.
@@ -281,7 +318,7 @@ Todos los archivos del servidor están creados, verificados y documentados:
 | Rutas | `src/routes/health.js` | ✅ |
 | Controladores | `src/controllers/health.js` | ✅ |
 | Middlewares | `src/middlewares/notFound.js`, `src/middlewares/errorHandler.js` | ✅ |
-| Modelos | `src/models/` (vacía, pendiente para esquemas futuros) | ✅ |
+| Modelos | `src/models/User.js` (esquema de usuario con hasheo de contraseña) | ✅ |
 | Pruebas | `tests/health.test.js`, `tests/healthDown.test.js` | ✅ |
 | Documentación | `INFORME-SERVER.md`, `README.md` | ✅ |
 | Linter | `npm run lint` | ✅ Sin problemas |
