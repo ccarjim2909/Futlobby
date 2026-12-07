@@ -38,19 +38,45 @@ Se ha elegido el puerto **3000** porque es el puerto por defecto convencional en
 
 ---
 
-## TROZO 2 — Configuración y arranque ✅ COMPLETADO
+## TROZO 2 — Configuración y arranque ✅ COMPLETADO (Punto 2 implementado)
 
-### Archivos creados
+### Archivo modificado
 
-| Archivo | Función |
+| Archivo | Cambio |
 |---|---|
-| `server/src/config/index.js` | Lee `process.env.MONGODB_URI` y `process.env.PORT`. Exporta `{ PORT, MONGODB_URI }` y la función `connectDB()`, que llama a `mongoose.connect(uri, { serverSelectionTimeoutMS: 5000 })`. Si falta la URI o falla la conexión, muestra un mensaje claro sin revelar la URI y termina con `process.exit(1)`. |
-| `server/src/controllers/health.js` | Exporta `getHealth(req, res)`. Comprueba que la conexión de Mongoose esté abierta (`readyState === 1`). Si no, devuelve 503 `{ status: 'error', db: 'down' }`. Si está abierta, ejecuta `mongoose.connection.db.command({ ping: 1 })` dentro de un try: si responde, devuelve 200 `{ status: 'ok', db: 'up' }`; si lanza error, devuelve 503. |
-| `server/src/routes/health.js` | Crea un `Router()` de Express, registra `router.get('/', getHealth)` y exporta el router por defecto. |
-| `server/src/middlewares/notFound.js` | Exporta `notFound(req, res, next)`. Tras el router, pasa a `next` un error con `status: 404` y mensaje `'Route not found'`. |
-| `server/src/middlewares/errorHandler.js` | Exporta `errorHandler(err, req, res, next)`. Responde en JSON con `res.status(err.status || 500).json({ error: err.message })`, sin trazas de pila. |
-| `server/src/app.js` | Crea la app con `express()`. Importa el router de `./routes/health.js` y lo monta con `app.use('/api/health', router)`. Luego monta `notFound` y finalmente `errorHandler`. Exporta `app` por defecto. |
-| `server/src/server.js` | Punto de entrada. Importa `app` de `./app.js` y la configuración de `./config/index.js`. Comprueba la URI, espera `connectDB()` y, solo tras conectar, llama a `app.listen(PORT)` indicando el puerto por terminal. |
+| `server/src/config/index.js` | Reescrito como punto único de configuración y conexión a MongoDB. Exporta `PORT`, `MONGODB_URI` y `NODE_ENV`. Incluye `validateEnv()` para validar el entorno antes de conectar, y `connectDB()` con manejo seguro de errores sin filtrar la URI. |
+
+### Diseño de `config/index.js`
+
+| Elemento | Detalle |
+|---|---|
+| `PORT` | `process.env.PORT || 3000` |
+| `MONGODB_URI` | `process.env.MONGODB_URI` |
+| `NODE_ENV` | `process.env.NODE_ENV || 'development'` |
+| `validateEnv()` | Comprueba que `MONGODB_URI` exista, empiece por `mongodb://` o `mongodb+srv://`, y que `PORT` sea un número válido (1-65535). Si falla, imprime mensaje genérico y `process.exit(1)`. |
+| `connectDB()` | Llama a `validateEnv()`, luego `await mongoose.connect(uri, { serverSelectionTimeoutMS: 5000 })`. En `catch`, imprime mensaje genérico sin revelar la URI y `process.exit(1)`. |
+| `CONFIG_ERRORS` | Objeto exportado con claves `MISSING_URI`, `INVALID_URI`, `DB_CONNECTION_FAILED` para uso interno. |
+
+### Seguridad y gestión de errores
+
+- La URI de MongoDB **nunca se imprime por pantalla** ni se revela en mensajes de error.
+- Los mensajes de error son genéricos: "falta la variable de entorno MONGODB_URI", "no es una URI de MongoDB válida", "Error conectando a MongoDB".
+- Códigos de salida: siempre `process.exit(1)` en caso de fallo de configuración o conexión.
+
+### Recorrido del arranque
+
+```
+CLIENTE / sistema → npm run dev
+  ▼
+server.js importa config/index.js
+  ▼
+config/index.js → validateEnv() (comprueba URI y PORT)
+  ▼
+config/index.js → connectDB() → mongoose.connect(uri, { serverSelectionTimeoutMS: 5000 })
+  ▼
+  ├─ Éxito → console.log('MongoDB connected') → server.js llama a app.listen(PORT)
+  └─ Error → mensaje genérico sin URI → process.exit(1)
+```
 
 ### Recorrido de la petición `GET /api/health`
 
@@ -84,7 +110,9 @@ middlewares/errorHandler.js → res.status(404).json({ error: 'Route not found' 
 ### Comprobaciones realizadas
 
 - `npm run lint` (desde `server/`): ✅ sin problemas de ESLint.
+- `node --check src/config/index.js`: ✅ sintaxis JavaScript válida.
 - `npm run dev` (desde `server/`, con MongoDB activo): ✅ imprime "MongoDB connected" y "API listening on http://localhost:3000", proceso se queda abierto.
+- `npm test` (desde `server/`): ✅ `Test Files 2 passed (2)` y `Tests 2 passed (2)`.
 - `curl -i http://localhost:3000/api/health`: ✅ `200` con `{"status":"ok","db":"up"}`.
 - `curl -i http://localhost:3000/api/no-existe`: ✅ `404` con JSON `{"error":"Route not found"}`.
 
@@ -324,4 +352,6 @@ Todos los archivos del servidor están creados, verificados y documentados:
 | Linter | `npm run lint` | ✅ Sin problemas |
 | Pruebas | `npm test` | ✅ 2 tests pasados |
 
-No hay tareas pendientes para el issue #3 del servidor.
+- Archivos creados: src/routes/auth.js, src/controllers/auth.controller.js, src/middlewares/validateRegister.js
+  Recorrido de la petición POST /api/auth/register
+  Comprobaciones: npm run lint, node --check, npm test

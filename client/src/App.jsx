@@ -1,8 +1,10 @@
 import './App.css';
 import { useEffect, useState } from 'react';
+import { Register } from './Register.jsx';
 
 export default function App() {
   const [status, setStatus] = useState('idle');
+  const [showRegister, setShowRegister] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
@@ -35,6 +37,38 @@ export default function App() {
     error: 'No se ha podido consultar la API',
   };
 
+  if (showRegister) {
+    return (
+      <>
+        <header className="header">
+          <div className="container">
+            <h1 className="logo">Futlobby</h1>
+            <p className="tagline">Organiza partidos de fútbol con tu gente</p>
+          </div>
+        </header>
+
+        <main className="main">
+          <section className="section">
+            <button
+              type="button"
+              onClick={() => setShowRegister(false)}
+              className="back-button"
+            >
+              ← Volver al inicio
+            </button>
+            <Register onBack={() => setShowRegister(false)} />
+          </section>
+        </main>
+
+        <footer className="footer">
+          <div className="container">
+            <p>&copy; 2026 Futlobby. Todos los derechos reservados.</p>
+          </div>
+        </footer>
+      </>
+    );
+  }
+
   return (
     <>
       <header className="header">
@@ -52,6 +86,9 @@ export default function App() {
             reserva de pistas para tu próximo partido.
           </p>
           <p className="status">{messages[status]}</p>
+          <button type="button" onClick={() => setShowRegister(true)}>
+            Crear cuenta
+          </button>
         </section>
       </main>
 
