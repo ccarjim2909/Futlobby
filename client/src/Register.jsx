@@ -11,6 +11,10 @@ export function Register({ onBack }) {
     username: '',
     email: '',
     password: '',
+    ciudad: '',
+    nivel: '',
+    disponibilidadPortero: '',
+    acceptedTerms: false,
   });
   const [errors, setErrors] = useState({});
   const [backendError, setBackendError] = useState(null);
@@ -18,8 +22,9 @@ export function Register({ onBack }) {
   const [success, setSuccess] = useState(false);
 
   const handleChange = (e) => {
-    const { name, value } = e.target;
-    setForm((prev) => ({ ...prev, [name]: value }));
+    const { name, type, value, checked } = e.target;
+    const fieldValue = type === 'checkbox' ? checked : value;
+    setForm((prev) => ({ ...prev, [name]: fieldValue }));
 
     if (errors[name]) {
       setErrors((prev) => {
@@ -57,6 +62,25 @@ export function Register({ onBack }) {
         'La contraseña debe tener al menos 8 caracteres, una mayúscula, una minúscula, un número y un carácter especial';
     }
 
+    if (!form.ciudad || form.ciudad.trim().length === 0) {
+      nextErrors.ciudad = 'La ciudad es obligatoria';
+    }
+
+    const nivelesValidos = ['Principiante', 'Intermedio', 'Avanzado'];
+    if (!nivelesValidos.includes(form.nivel)) {
+      nextErrors.nivel = 'Selecciona un nivel: Principiante, Intermedio o Avanzado';
+    }
+
+    const porterosValidos = ['si', 'no', 'si_es_necesario'];
+    if (!porterosValidos.includes(form.disponibilidadPortero)) {
+      nextErrors.disponibilidadPortero =
+        "Selecciona 'si', 'no' o 'si_es_necesario'";
+    }
+
+    if (form.acceptedTerms !== true) {
+      nextErrors.acceptedTerms = 'Debes aceptar los términos y la política de privacidad';
+    }
+
     setErrors(nextErrors);
     return Object.keys(nextErrors).length === 0;
   };
@@ -75,6 +99,10 @@ export function Register({ onBack }) {
         username: form.username.trim().toLowerCase(),
         email: form.email.trim().toLowerCase(),
         password: form.password,
+        ciudad: form.ciudad.trim(),
+        nivel: form.nivel,
+        disponibilidadPortero: form.disponibilidadPortero,
+        acceptedTerms: form.acceptedTerms,
       });
 
       if (result.ok) {
@@ -184,6 +212,90 @@ export function Register({ onBack }) {
             {errors.password && (
               <span className="error-message" role="alert">
                 {errors.password}
+              </span>
+            )}
+          </div>
+
+          <div className="field">
+            <label htmlFor="ciudad">Ciudad</label>
+            <input
+              id="ciudad"
+              name="ciudad"
+              type="text"
+              value={form.ciudad}
+              onChange={handleChange}
+              placeholder="Cádiz"
+              disabled={loading}
+              aria-invalid={!!errors.ciudad}
+            />
+            {errors.ciudad && (
+              <span className="error-message" role="alert">
+                {errors.ciudad}
+              </span>
+            )}
+          </div>
+
+          <div className="field">
+            <label htmlFor="nivel">Nivel de juego</label>
+            <select
+              id="nivel"
+              name="nivel"
+              value={form.nivel}
+              onChange={handleChange}
+              disabled={loading}
+              aria-invalid={!!errors.nivel}
+            >
+              <option value="">Selecciona tu nivel</option>
+              <option value="Principiante">Principiante</option>
+              <option value="Intermedio">Intermedio</option>
+              <option value="Avanzado">Avanzado</option>
+            </select>
+            {errors.nivel && (
+              <span className="error-message" role="alert">
+                {errors.nivel}
+              </span>
+            )}
+          </div>
+
+          <div className="field">
+            <label htmlFor="disponibilidadPortero">
+              Disponibilidad como portero
+            </label>
+            <select
+              id="disponibilidadPortero"
+              name="disponibilidadPortero"
+              value={form.disponibilidadPortero}
+              onChange={handleChange}
+              disabled={loading}
+              aria-invalid={!!errors.disponibilidadPortero}
+            >
+              <option value="">Selecciona una opción</option>
+              <option value="si">Sí</option>
+              <option value="no">No</option>
+              <option value="si_es_necesario">Sí, si es necesario</option>
+            </select>
+            {errors.disponibilidadPortero && (
+              <span className="error-message" role="alert">
+                {errors.disponibilidadPortero}
+              </span>
+            )}
+          </div>
+
+          <div className="field terms">
+            <input
+              id="acceptedTerms"
+              name="acceptedTerms"
+              type="checkbox"
+              checked={form.acceptedTerms}
+              onChange={handleChange}
+              disabled={loading}
+            />
+            <label htmlFor="acceptedTerms">
+              Acepto la política de privacidad y las condiciones de uso
+            </label>
+            {errors.acceptedTerms && (
+              <span className="error-message" role="alert">
+                {errors.acceptedTerms}
               </span>
             )}
           </div>

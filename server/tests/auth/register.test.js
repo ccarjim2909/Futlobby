@@ -11,6 +11,10 @@ const registerPayload = {
   username: 'juanperez',
   email: 'juan@example.com',
   password: 'Aa1!bbbb',
+  ciudad: 'Cádiz',
+  nivel: 'Principiante',
+  disponibilidadPortero: 'no',
+  acceptedTerms: true,
 };
 
 beforeAll(async () => {
@@ -90,5 +94,54 @@ describe('POST /api/auth/register', () => {
       .expect(409);
 
     expect(res.body.error).toBeDefined();
+  });
+
+  it('rechaza ciudad faltante con 400', async () => {
+    const sinCiudad = { ...registerPayload };
+    delete sinCiudad.ciudad;
+    const res = await request(app)
+      .post('/api/auth/register')
+      .send(sinCiudad)
+      .expect(400);
+
+    expect(res.body.error).toBeDefined();
+  });
+
+  it('rechaza nivel inválido con 400', async () => {
+    const res = await request(app)
+      .post('/api/auth/register')
+      .send({ ...registerPayload, nivel: 'Experto' })
+      .expect(400);
+
+    expect(res.body.error).toBeDefined();
+  });
+
+  it('rechaza disponibilidadPortero inválida con 400', async () => {
+    const res = await request(app)
+      .post('/api/auth/register')
+      .send({ ...registerPayload, disponibilidadPortero: 'tal_vez' })
+      .expect(400);
+
+    expect(res.body.error).toBeDefined();
+  });
+
+  it('rechaza acceptedTerms falso con 400', async () => {
+    const res = await request(app)
+      .post('/api/auth/register')
+      .send({ ...registerPayload, acceptedTerms: false })
+      .expect(400);
+
+    expect(res.body.error).toBeDefined();
+  });
+
+  it('no persiste campos no permitidos (asignación masiva)', async () => {
+    await request(app)
+      .post('/api/auth/register')
+      .send({ ...registerPayload, role: 'admin' })
+      .expect(201);
+
+    const creado = await User.findOne({ email: registerPayload.email });
+    expect(creado).toBeTruthy();
+    expect(creado.role).toBeUndefined();
   });
 });
