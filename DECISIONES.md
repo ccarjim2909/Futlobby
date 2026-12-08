@@ -46,3 +46,20 @@
 - Endpoint: POST /api/auth/register (sin cambios).
 - Respuesta exitosa: 201 con { message: 'Usuario registrado correctamente' },
   sin devolver password. Incluye cabecera Location: /api/users/:id.
+
+2026-12-08 · #127 Inicio de sesión (Sprint 2)
+- Endpoints: POST /api/auth/login y POST /api/auth/logout.
+- Arquitectura backend: ruta (auth.js) → controlador (auth.controller.js) → modelo (User.js).
+- Autenticación: JWT firmado con jsonwebtoken utilizando JWT_SECRET, expiración JWT_EXPIRES_IN,
+  cifrado con AES-256-GCM (módulo nativo crypto de Node.js) antes de guardarlo en la cookie
+  HttpOnly, SameSite=Strict y secure siempre activado.
+- Middleware de autenticación: server/src/middlewares/auth.js lee el JWT de la cookie, lo verifica
+  y anexa req.user; las rutas privadas devuelven 401 si la cookie falta o el JWT es inválido/caducado.
+- Contraseña: se busca el usuario por email y se compara la contraseña recibida con el hash
+  almacenado usando bcryptjs (compare).
+- Cierre de sesión: POST /api/auth/logout elimina la cookie de sesión.
+- Ruta privada de ejemplo: GET /api/auth/me devuelve los datos del usuario autenticado.
+- Dependencias nuevas del servidor: jsonwebtoken y cookie-parser.
+- Variables de entorno: JWT_SECRET (valor por defecto solo en desarrollo; error si falta en
+  producción) y JWT_EXPIRES_IN (por defecto 1d), documentados en server/.env.example sin valores
+  reales.
