@@ -44,6 +44,16 @@ const fillValidForm = () => {
   fireEvent.change(screen.getByLabelText(/contraseña/i), {
     target: { value: 'Aa1!bbbb' },
   });
+  fireEvent.change(screen.getByLabelText(/ciudad/i), {
+    target: { value: 'Cádiz' },
+  });
+  fireEvent.change(screen.getByLabelText(/nivel de juego/i), {
+    target: { value: 'Principiante' },
+  });
+  fireEvent.change(screen.getByLabelText(/disponibilidad como portero/i), {
+    target: { value: 'no' },
+  });
+  fireEvent.click(screen.getByLabelText(/acepto la política de privacidad/i));
 };
 
 describe('Register', () => {
@@ -190,5 +200,77 @@ describe('Register', () => {
     await screen.findByText(
       /no se ha podido conectar con el servidor/i
     );
+  });
+
+  it('muestra error cuando la ciudad está vacía', async () => {
+    render(<Register />);
+    fillValidForm();
+    fireEvent.change(screen.getByLabelText(/ciudad/i), {
+      target: { value: '' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: /registrarse/i }));
+
+    expect(screen.getByText(/la ciudad es obligatoria/i)).toBeInTheDocument();
+  });
+
+  it('muestra error cuando el nivel no es válido', async () => {
+    render(<Register />);
+    fillValidForm();
+    fireEvent.change(screen.getByLabelText(/nivel de juego/i), {
+      target: { value: '' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: /registrarse/i }));
+
+    expect(
+      screen.getByText(/selecciona un nivel/i)
+    ).toBeInTheDocument();
+  });
+
+  it('muestra error cuando la disponibilidad de portero no es válida', async () => {
+    render(<Register />);
+    fillValidForm();
+    fireEvent.change(screen.getByLabelText(/disponibilidad como portero/i), {
+      target: { value: '' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: /registrarse/i }));
+
+    expect(
+      screen.getByText(/selecciona 'si', 'no' o 'si_es_necesario'/i)
+    ).toBeInTheDocument();
+  });
+
+  it('muestra error cuando no se aceptan los términos y no llama al backend', async () => {
+    const fetchMock = vi.fn();
+    globalThis.fetch = fetchMock;
+
+    render(<Register />);
+    // Rellena todo excepto el checkbox de términos
+    fireEvent.change(screen.getByLabelText(/nombre completo/i), {
+      target: { value: 'Juan Pérez' },
+    });
+    fireEvent.change(screen.getByLabelText(/nombre de usuario/i), {
+      target: { value: 'juanperez' },
+    });
+    fireEvent.change(screen.getByLabelText(/correo electrónico/i), {
+      target: { value: 'juan@example.com' },
+    });
+    fireEvent.change(screen.getByLabelText(/contraseña/i), {
+      target: { value: 'Aa1!bbbb' },
+    });
+    fireEvent.change(screen.getByLabelText(/ciudad/i), {
+      target: { value: 'Cádiz' },
+    });
+    fireEvent.change(screen.getByLabelText(/nivel de juego/i), {
+      target: { value: 'Principiante' },
+    });
+    fireEvent.change(screen.getByLabelText(/disponibilidad como portero/i), {
+      target: { value: 'no' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: /registrarse/i }));
+
+    expect(fetchMock).not.toHaveBeenCalled();
+    expect(
+      screen.getByText(/debes aceptar los términos y la política de privacidad/i)
+    ).toBeInTheDocument();
   });
 });
