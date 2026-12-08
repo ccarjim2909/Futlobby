@@ -1,5 +1,15 @@
 import User from '../models/User.js';
 
+const CAMPOS_PERMITIDOS = [
+  'name',
+  'username',
+  'email',
+  'password',
+  'ciudad',
+  'nivel',
+  'disponibilidadPortero',
+];
+
 export async function register(req, res, next) {
   const { email, username } = req.body;
 
@@ -21,7 +31,14 @@ export async function register(req, res, next) {
     return next(error);
   }
 
-  const user = new User(req.body);
+  const datosUsuario = {};
+  for (const campo of CAMPOS_PERMITIDOS) {
+    if (req.body[campo] !== undefined) {
+      datosUsuario[campo] = req.body[campo];
+    }
+  }
+
+  const user = new User(datosUsuario);
   try {
     await user.save();
   } catch (error) {
@@ -39,5 +56,6 @@ export async function register(req, res, next) {
     return next(error);
   }
 
+  res.location(`/api/users/${user._id}`);
   return res.status(201).json({ message: 'Usuario registrado correctamente' });
 }

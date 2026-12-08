@@ -31,25 +31,26 @@ const userSchema = new mongoose.Schema(
       required: true,
       select: false,
     },
-    isGoalkeeper: {
-      type: Boolean,
-      default: false,
+    ciudad: {
+      type: String,
+      required: true,
+      trim: true,
     },
-    skillLevel: {
-      type: Number,
-      min: 1,
-      max: 10,
+    nivel: {
+      type: String,
+      required: true,
+      trim: true,
+      enum: ['Principiante', 'Intermedio', 'Avanzado'],
+    },
+    disponibilidadPortero: {
+      type: String,
+      required: true,
+      trim: true,
+      enum: ['si', 'no', 'si_es_necesario'],
     },
   },
   { timestamps: true },
 );
-
-userSchema.virtual('skillLevelLabel').get(function () {
-  if (this.skillLevel === null || this.skillLevel === undefined) return undefined;
-  if (this.skillLevel >= 1 && this.skillLevel <= 3) return 'principiante';
-  if (this.skillLevel >= 4 && this.skillLevel <= 7) return 'intermedio';
-  return 'avanzado';
-});
 
 userSchema.pre('save', async function (next) {
   if (!this.isModified('password')) return next();
