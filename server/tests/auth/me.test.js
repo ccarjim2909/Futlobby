@@ -37,8 +37,7 @@ describe('GET /api/auth/me (ruta privada)', () => {
   });
 
   it('devuelve los datos del usuario autenticado con sesión válida', async () => {
-    const agent = request.agent(app);
-    await agent
+    const res = await request(app)
       .post('/api/auth/login')
       .send({
         email: registerPayload.email,
@@ -46,7 +45,12 @@ describe('GET /api/auth/me (ruta privada)', () => {
       })
       .expect(200);
 
-    const me = await agent.get('/api/auth/me').expect(200);
+    const cookie = res.headers['set-cookie'][0];
+
+    const me = await request(app)
+      .get('/api/auth/me')
+      .set('Cookie', cookie)
+      .expect(200);
     expect(me.body.user).toBeDefined();
     expect(me.body.user.email).toBe(registerPayload.email);
     expect(me.body.user.name).toBe(registerPayload.name);

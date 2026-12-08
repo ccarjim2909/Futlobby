@@ -84,14 +84,13 @@ export async function login(req, res, next) {
     return next(error);
   }
 
-  const isProduction = process.env.NODE_ENV === 'production';
   res.cookie(
     'token',
     jwt.sign({ id: user._id }, JWT_SECRET, { expiresIn: JWT_EXPIRES_IN }),
     {
       httpOnly: true,
       sameSite: 'strict',
-      secure: isProduction,
+      secure: true,
       maxAge: 24 * 60 * 60 * 1000,
     },
   );
@@ -103,7 +102,7 @@ export function logout(_req, res) {
   res.clearCookie('token', {
     httpOnly: true,
     sameSite: 'strict',
-    secure: process.env.NODE_ENV === 'production',
+    secure: true,
   });
   return res.status(200).json({ message: 'Sesión cerrada correctamente' });
 }
