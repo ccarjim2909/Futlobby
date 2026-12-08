@@ -51,7 +51,8 @@
 - Endpoints: POST /api/auth/login y POST /api/auth/logout.
 - Arquitectura backend: ruta (auth.js) → controlador (auth.controller.js) → modelo (User.js).
 - Autenticación: JWT firmado con jsonwebtoken utilizando JWT_SECRET, expiración JWT_EXPIRES_IN,
-  enviado en cookie HttpOnly, SameSite=Strict y secure solo en producción.
+  cifrado con AES-256-GCM (módulo nativo crypto de Node.js) antes de guardarlo en la cookie
+  HttpOnly, SameSite=Strict y secure siempre activado.
 - Middleware de autenticación: server/src/middlewares/auth.js lee el JWT de la cookie, lo verifica
   y anexa req.user; las rutas privadas devuelven 401 si la cookie falta o el JWT es inválido/caducado.
 - Contraseña: se busca el usuario por email y se compara la contraseña recibida con el hash

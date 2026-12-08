@@ -1,6 +1,7 @@
 import User from '../models/User.js';
 import bcrypt from 'bcryptjs';
 import jwt from 'jsonwebtoken';
+import { encryptToken } from '../utils/tokenCipher.js';
 
 const { JWT_SECRET = 'clave-secreta-de-desarrollo-cambiar-en-produccion' } = process.env;
 const { JWT_EXPIRES_IN = '1d' } = process.env;
@@ -84,16 +85,16 @@ export async function login(req, res, next) {
     return next(error);
   }
 
-  res.cookie(
-    'token',
-    jwt.sign({ id: user._id }, JWT_SECRET, { expiresIn: JWT_EXPIRES_IN }),
-    {
-      httpOnly: true,
-      sameSite: 'strict',
-      secure: true,
-      maxAge: 24 * 60 * 60 * 1000,
-    },
-  );
+  const token = jwt.sign({ id: user._id }, JWT_SECRET, {
+    expiresIn: JWT_EXPIRES_IN,
+  });
+  const encryptedToken = encryptToken(token);
+  res.cookie('token', encryptedToken, {
+    httpOnly: true,
+    sameSite: 'strict',
+    secure: true,
+    maxAge: 24 * 60 * 60 * 1000,
+  });
 
   return res.status(200).json({ message: 'Sesión iniciada correctamente' });
 }

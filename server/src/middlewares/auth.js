@@ -1,7 +1,7 @@
 import jwt from 'jsonwebtoken';
+import { decryptToken } from '../utils/tokenCipher.js';
 
 const { JWT_SECRET = 'clave-secreta-de-desarrollo-cambiar-en-produccion' } = process.env;
-const isProduction = process.env.NODE_ENV === 'production';
 
 export function authenticate(req, res, next) {
   const token = req.cookies && req.cookies.token;
@@ -11,12 +11,19 @@ export function authenticate(req, res, next) {
     return next(error);
   }
 
+  let decryptedToken;
   try {
-    const decoded = jwt.verify(token, JWT_SECRET);
+    decryptedToken = decryptToken(token);
+  } catch {
+    const error = new Error('Sesión no válida o caducada');
+    error.status = 401;
+    return next(error);
+  }
+
+  try {
+    const decoded = jwt.verify(decryptedToken, JWT_SECRET);
     req.user = {
       id: decoded.id,
-      email: decoded.email,
-      name: decoded.name,
     };
     return next();
   } catch (error) {
@@ -25,5 +32,3 @@ export function authenticate(req, res, next) {
     return next(authError);
   }
 }
-
-export { isProduction };
