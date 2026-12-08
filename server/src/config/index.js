@@ -19,11 +19,24 @@ const isValidPort = (port) => {
 export const PORT = process.env.PORT || 3000;
 export const MONGODB_URI = process.env.MONGODB_URI;
 export const NODE_ENV = process.env.NODE_ENV || 'development';
+export const JWT_SECRET =
+  process.env.JWT_SECRET || 'clave-secreta-de-desarrollo-cambiar-en-produccion';
+export const JWT_EXPIRES_IN = process.env.JWT_EXPIRES_IN || '1d';
 
 export function validateEnv() {
   if (!MONGODB_URI) {
     console.error('Error de configuración: falta la variable de entorno MONGODB_URI.');
     console.error('Copia server/.env.example a server/.env y rellena los valores.');
+    process.exit(1);
+  }
+
+  if (
+    NODE_ENV === 'production' &&
+    JWT_SECRET === 'clave-secreta-de-desarrollo-cambiar-en-produccion'
+  ) {
+    console.error(
+      'Error de configuración: falta la variable de entorno JWT_SECRET en producción.',
+    );
     process.exit(1);
   }
 

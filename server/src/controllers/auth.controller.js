@@ -1,4 +1,9 @@
 import User from '../models/User.js';
+import bcrypt from 'bcryptjs';
+import jwt from 'jsonwebtoken';
+
+const { JWT_SECRET = 'clave-secreta-de-desarrollo-cambiar-en-produccion' } = process.env;
+const { JWT_EXPIRES_IN = '1d' } = process.env;
 
 const CAMPOS_PERMITIDOS = [
   'name',
@@ -58,4 +63,49 @@ export async function register(req, res, next) {
 
   res.location(`/api/users/${user._id}`);
   return res.status(201).json({ message: 'Usuario registrado correctamente' });
+}
+
+export async function login(req, res, next) {
+  const { email, password } = req.body;
+
+  const user = await User.findOne({ email: String(email).toLowerCase() }).select(
+    '+password',
+  );
+  if (!user) {
+    const error = new Error('Credenciales incorrectas');
+    error.status = 401;
+    return next(error);
+  }
+
+  const esValida = await bcrypt.compare(password, user.password);
+  if (!esValida) {
+    const error = new Error('Credenciales incorrectas');
+    error.status = 401;
+    return next(error);
+  }
+
+  const token = jwt.sign(
+    { id: user._id, email: user.email, name: user.name },
+    JWT_SECRET,
+    { expiresIn: JWT_EXPIRES_IN },
+  );
+
+  const isProduction = process.env.NODE_ENV === 'production';
+  res.cookie('token', token, {
+    httpOnly: true,
+    sameSite: 'strict',
+    secure: isProduction,
+    maxAge: 24 * 60 * 60 * 1000,
+  });
+
+  return res.status(200).json({ message: 'Sesión iniciada correctamente' });
+}
+
+export function logout(_req, res) {
+  res.clearCookie('token', {
+    httpOnly: true,
+    sameSite: 'strict',
+    secure: process.env.NODE_ENV === 'production',
+  });
+  return res.status(200).json({ message: 'Sesión cerrada correctamente' });
 }
