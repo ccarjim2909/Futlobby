@@ -26,3 +26,23 @@
 - Integración en App.jsx: botón "Crear cuenta" que monta <Register />
 - Pruebas: client/src/Register.test.jsx con 8 pruebas (renderizado, validación, envío, éxito, duplicado, error de red)
 - Sin variables de entorno ni configuración especial de Vite para la URL del registro
+
+2026-12-08 · #127 Registro de usuarios (Sprint 2)
+- Esquema de usuario (opción C): se mantienen name, username, email, password
+  (aprobados en Sprint 1) y se añaden ciudad, nivel y disponibilidadPortero
+  definidos en 02-viabilidad-tecnica.md. Se eliminan isGoalkeeper y skillLevel
+  (sin usar) y su virtual asociado skillLevelLabel.
+  - ciudad: String, requerida, trim.
+  - nivel: String, requerida, enum ['Principiante', 'Intermedio', 'Avanzado'].
+  - disponibilidadPortero: String, requerida, enum ['si', 'no', 'si_es_necesario'].
+- Checkbox legal RGPD (opción A): campo acceptedTerms (boolean, debe ser true)
+  validado en formulario React y en validateRegister.js.
+- Protección contra asignación masiva (opción A): el controlador extrae
+  explícitamente solo los campos permitidos de req.body antes de
+  new User(...).
+- express.json({ limit: '10kb' }) (opción A) en server/src/app.js.
+- helmet (opción A): se instala como dependencia de server/ y se aplica en
+  app.js para cabeceras de seguridad y ocultar X-Powered-By.
+- Endpoint: POST /api/auth/register (sin cambios).
+- Respuesta exitosa: 201 con { message: 'Usuario registrado correctamente' },
+  sin devolver password. Incluye cabecera Location: /api/users/:id.
