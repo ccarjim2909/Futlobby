@@ -4,16 +4,16 @@ import mongoose from 'mongoose';
 import app from '../../src/app.js';
 import User from '../../src/models/User.js';
 
-const BASE_URI = 'mongodb://127.0.0.1:27017/cata_test';
+const BASE_URI = 'mongodb://127.0.0.1:27017/cata_test_me';
 
 const registerPayload = {
-  name: 'Juan Pérez',
-  username: 'juanperez',
-  email: 'juan@example.com',
-  password: 'Aa1!bbbb',
-  ciudad: 'Cádiz',
-  nivel: 'Principiante',
-  disponibilidadPortero: 'no',
+  name: 'María López',
+  username: 'marialopez',
+  email: 'maria@example.com',
+  password: 'Bb2@cccc',
+  ciudad: 'Sevilla',
+  nivel: 'Intermedio',
+  disponibilidadPortero: 'si',
   acceptedTerms: true,
 };
 
@@ -29,15 +29,6 @@ beforeEach(async () => {
   await User.deleteMany({});
   await User.create(registerPayload);
 });
-
-async function iniciarSesion() {
-  return request(app)
-    .post('/api/auth/login')
-    .send({
-      email: registerPayload.email,
-      password: registerPayload.password,
-    });
-}
 
 describe('GET /api/auth/me (ruta privada)', () => {
   it('deniega el acceso sin sesión válida con 401', async () => {

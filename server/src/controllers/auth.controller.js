@@ -84,19 +84,21 @@ export async function login(req, res, next) {
     return next(error);
   }
 
-  const token = jwt.sign(
-    { id: user._id, email: user.email, name: user.name },
-    JWT_SECRET,
-    { expiresIn: JWT_EXPIRES_IN },
-  );
-
   const isProduction = process.env.NODE_ENV === 'production';
-  res.cookie('token', token, {
-    httpOnly: true,
-    sameSite: 'strict',
-    secure: isProduction,
-    maxAge: 24 * 60 * 60 * 1000,
-  });
+  res.cookie(
+    'token',
+    jwt.sign(
+      { id: user._id, email: user.email, name: user.name },
+      JWT_SECRET,
+      { expiresIn: JWT_EXPIRES_IN },
+    ),
+    {
+      httpOnly: true,
+      sameSite: 'strict',
+      secure: isProduction,
+      maxAge: 24 * 60 * 60 * 1000,
+    },
+  );
 
   return res.status(200).json({ message: 'Sesión iniciada correctamente' });
 }

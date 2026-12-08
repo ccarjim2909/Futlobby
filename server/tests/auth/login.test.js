@@ -4,7 +4,7 @@ import mongoose from 'mongoose';
 import app from '../../src/app.js';
 import User from '../../src/models/User.js';
 
-const BASE_URI = 'mongodb://127.0.0.1:27017/cata_test';
+const BASE_URI = 'mongodb://127.0.0.1:27017/cata_test_login';
 
 const registerPayload = {
   name: 'Juan Pérez',
