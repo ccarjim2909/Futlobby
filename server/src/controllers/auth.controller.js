@@ -87,11 +87,7 @@ export async function login(req, res, next) {
   const isProduction = process.env.NODE_ENV === 'production';
   res.cookie(
     'token',
-    jwt.sign(
-      { id: user._id, email: user.email, name: user.name },
-      JWT_SECRET,
-      { expiresIn: JWT_EXPIRES_IN },
-    ),
+    jwt.sign({ id: user._id }, JWT_SECRET, { expiresIn: JWT_EXPIRES_IN }),
     {
       httpOnly: true,
       sameSite: 'strict',
@@ -110,4 +106,18 @@ export function logout(_req, res) {
     secure: process.env.NODE_ENV === 'production',
   });
   return res.status(200).json({ message: 'Sesión cerrada correctamente' });
+}
+
+export async function me(req, res, next) {
+  try {
+    const user = await User.findById(req.user.id).select('-password');
+    if (!user) {
+      const error = new Error('Usuario no encontrado');
+      error.status = 404;
+      return next(error);
+    }
+    return res.status(200).json({ user });
+  } catch (error) {
+    return next(error);
+  }
 }
