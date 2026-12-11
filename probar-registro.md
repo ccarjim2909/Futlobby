@@ -171,3 +171,10 @@ En cada terminal donde tengas corriendo `npm run dev`, presiona `Ctrl+C` para de
 | 4 | Registrar usuario y revisar Red → 201 | — |
 | 5 | `mongosh` → `use cata` → `db.users.find()` | — |
 
+## Registrar usuario
+
+curl -X POST http://localhost:3000/api/auth/register \
+  -H "Content-Type: application/json" \
+  -d '{"name":"Juan Pérez","username":"juanperez","email":"juan@example.com","password":"Aa1!bbbb"}'
+
+## Comprobar users
