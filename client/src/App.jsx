@@ -2,7 +2,6 @@ import './App.css';
 import { useEffect, useState } from 'react';
 import { Register } from './Register.jsx';
 import { Login } from './Login.jsx';
-import { PrivateRoute } from './components/PrivateRoute.jsx';
 import { logoutUser } from './api.js';
 
 export default function App() {
@@ -122,23 +121,19 @@ export default function App() {
               reserva de pistas para tu próximo partido.
             </p>
             <p className="status">{messages[status]}</p>
-            <PrivateRoute isAuthenticated={isAuthenticated}>
-              <>
-                {user && (
-                  <p className="welcome">
-                    Sesión iniciada como <strong>{user.name}</strong>
-                  </p>
-                )}
-                <button type="button" onClick={handleLogout}>
-                  {isAuthenticated ? 'Cerrar sesión' : 'Iniciar sesión'}
-                </button>
-                {!isAuthenticated && (
-                  <button type="button" onClick={handleRegister}>
-                    Crear cuenta
-                  </button>
-                )}
-              </>
-            </PrivateRoute>
+            {user && (
+              <p className="welcome">
+                Sesión iniciada como <strong>{user.name}</strong>
+              </p>
+            )}
+            <button type="button" onClick={handleLogout}>
+              {isAuthenticated ? 'Cerrar sesión' : 'Iniciar sesión'}
+            </button>
+            {!isAuthenticated && (
+              <button type="button" onClick={handleRegister}>
+                Crear cuenta
+              </button>
+            )}
           </section>
         )}
       </main>
