@@ -63,3 +63,48 @@
 - Variables de entorno: JWT_SECRET (valor por defecto solo en desarrollo; error si falta en
   producción) y JWT_EXPIRES_IN (por defecto 1d), documentados en server/.env.example sin valores
   reales.
+
+## 2026-12-13 · #130 Asociar un polideportivo a un partido
+
+- Modelo canónico (opción `docs/mapa-datos.md`): polideportivo, pista, partido, inscripción y pago
+  como entidades separadas, enlazadas por referencias (`ObjectId`).
+- Al crear un partido, el organizador selecciona un polideportivo de la lista. Si no aparece
+  ninguno disponible, el formulario permite registrar uno nuevo con nombre, dirección y ciudad,
+  para que los propios usuarios completen el catálogo sin que el equipo tenga que introducir los
+  datos manualmente.
+- El código normaliza el nombre a minúsculas antes de guardarlo, de modo que las mayúsculas no
+  creen duplicados. Si ya existe un polideportivo con ese nombre normalizado, se rechaza el
+  registro y se muestra el mensaje: «Ya existe este polideportivo».
+- Aportación del equipo: eligió el modelo de entidades separadas y el registro por los propios
+  usuarios cuando no hay polideportivos disponibles. Se asume que los usuarios escribirán bien el
+  nombre; la normalización evita duplicados por mayúsculas/minúsculas.
+
+## 2026-12-13 · Alcance del MVP
+
+- Por ahora quedan fuera del MVP la reserva de pistas dentro de la aplicación y el *matchmaking*
+  basado en inteligencia artificial. La asignación de niveles se basará en filtros simples
+  elegidos por el propio usuario.
+
+## 2026-12-13 · Plataforma de despliegue
+
+- Todavía no se ha decidido la plataforma de despliegue. De momento, el único entorno disponible
+  es el local. Vercel o Netlify para el frontend, Render para el backend y MongoDB Atlas para la
+  base de datos son opciones barajadas, no decisiones: ninguna está decidida ni contratada.
+
+## 2026-12-13 · Pago del MVP
+
+- El pago del MVP se realizará mediante Stripe en modo de pruebas. Futlobby no custodiará
+  directamente el dinero de los usuarios: la pasarela gestionará cobros y devoluciones según su
+  funcionamiento.
+
+## 2026-12-13 · Financiación inicial
+
+- Si es posible, la puesta en marcha se financiará con *bootstrapping*: 800 € aportados entre los
+  cuatro integrantes —200 € por persona— para infraestructura inicial, marketing de lanzamiento,
+  registro de marca y contingencias. No se ha asegurado financiación externa.
+
+## 2026-12-13 · Calendario del proyecto
+
+- El calendario válido es el de la wiki: 9 sprints, del 27/11 al 11/2, y defensa final el 12/2.
+  La planificación anterior de 6 sprints del presupuesto queda sustituida; sus costes en euros
+  quedan pendientes de recalcular.

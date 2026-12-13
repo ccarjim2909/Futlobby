@@ -65,7 +65,7 @@ El proyecto presenta algunos riesgos técnicos que tendremos que controlar duran
 
 La pasarela de pago gestionará las operaciones de cobro y devolución según su funcionamiento. Futlobby no custodiará directamente el dinero de los usuarios.
 
-En cuanto a la infraestructura, se utilizarán servicios con planes gratuitos como Vercel o Netlify para el frontend, Render para el backend y MongoDB Atlas para la base de datos.
+En cuanto a la infraestructura, MongoDB es la base de datos ya decidida como parte del stack MERN. La plataforma de despliegue todavía no está decidida: de momento, el único entorno disponible es el local. Como opciones barajadas se han considerado servicios con planes gratuitos como Vercel o Netlify para el frontend, Render para el backend y MongoDB Atlas para alojar la base de datos, pero ninguna está decidida ni contratada.
 
 Consideramos que el proyecto es viable dentro del tiempo disponible
 
@@ -89,12 +89,13 @@ Conseguir que un grupo de personas desconocidas puedan crear una sala para juega
 2. El usuario organizador crea un partido rellenando los datos del encuentro (fecha, hora, ubicación de la pista ya reservada externamente, tipo de fútbol y plazas) y definiendo el precio.
 3. El jugador busca partidos por su zona, selecciona el encuentro deseado y realiza el pago con tarjeta mediante la pasarela integrada, bloqueando y registrando el dinero en el backend hasta completarse el cupo.
 #### Plataforma
-La plataforma que usaremos será el móvil ya que el desarrollo de una web responsiva con el stack MERN permite un despliegue inmediato en producción a través de Render y compatibilidad universal con cualquier sistema operativo.
+La plataforma de uso será el móvil, mediante una web responsiva dentro del stack MERN, compatible con cualquier sistema operativo. El despliegue en producción queda pendiente de decidir la plataforma.
 #### Usuarios y datos
 La estrategia de datos se rige por la consistencia, la geolocalización dirigida y la privacidad: 
 - Usuarios y datos: Un primer piloto controlado de 22 usuarios dentro de la app.
 - Usuarios strictly de la provincia de Cádiz, 
-- Se almacenará exclusivamente: Nombre, correo electrónico, contraseña encriptada, nivel de juego y datos de los polideportivos.
+- Ya implementado en el registro (#127): nombre, nombre de usuario, correo electrónico, contraseña con hash, ciudad, nivel de juego y disponibilidad de portero.
+- Previsto en el MVP: datos de los polideportivos (nombre, dirección y ciudad, registrables por los propios usuarios cuando no haya ninguno en la lista), partidos, inscripciones y pagos según `mapa-datos.md`.
 #### Lo que no haremos
 | Qué | Por qué |
 | :--- | :--- |
