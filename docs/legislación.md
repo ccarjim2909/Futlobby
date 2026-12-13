@@ -4,6 +4,20 @@
 
 Este documento esta creado con la intención de extender con las tareas del modulo de proyecto.
 
+## Estado a 13/12/2026
+
+| Ámbito | Estado |
+|---|---|
+| Consentimiento RGPD en el registro | Hecho: checkbox de aceptación validado en cliente y servidor (#127) |
+| Contraseñas | Hecho: guardadas con hash bcrypt, nunca en texto plano |
+| Cookies técnicas de sesión | Hecho: JWT en cookies HttpOnly |
+| Páginas `/legal/privacidad`, `/legal/cookies` y `/legal/terminos` | Pendiente: solo propuestas en este documento |
+| Banner y preferencias de cookies | Pendiente |
+| Exportar datos y borrar la cuenta | Pendiente: endpoints no implementados |
+| HTTPS en producción | Pendiente: depende de la plataforma de despliegue, todavía no decidida |
+
+El resto del documento describe el cumplimiento previsto y no debe leerse como ya implementado salvo lo marcado como «Hecho» en esta tabla. Las páginas y los textos legales están además pendientes de validación por un abogado real: sin esa revisión no se pueden dar por probados ni por completos.
+
 ## 1. Protección de datos - RGPD
 
 Nuestra plataforma recoge datos personales de usuarios europeos. Por eso debemos cumplir con el Reglamento General de Protección de Datos. Las normas son claras:
