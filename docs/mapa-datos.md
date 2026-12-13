@@ -70,3 +70,9 @@ erDiagram
     INSCRIPCION ||--o{ PAGO : genera
     USUARIO ||--o{ PAGO : realiza
 ```
+
+## 7. Registro de polideportivos al crear un partido
+
+Al crear un partido, el organizador selecciona un polideportivo de los disponibles. Si no aparece ninguno, el formulario permite registrar uno nuevo con tres datos: nombre, dirección y ciudad. Así, los propios usuarios completan el catálogo de polideportivos y el equipo no tiene que introducirlos manualmente. El partido guarda una referencia al polideportivo seleccionado, sin duplicar sus datos en cada partido.
+
+Para evitar duplicados por mayúsculas y minúsculas, el código normaliza el nombre a minúsculas antes de guardarlo. Si ya existe un polideportivo con ese nombre normalizado, el registro se rechaza y se muestra el mensaje: «Ya existe este polideportivo».

@@ -20,7 +20,8 @@ La plataforma que usaremos será el móvil ya que el desarrollo de una web respo
 La estrategia de datos se rige por la consistencia, la geolocalización dirigida y la privacidad: 
 - Usuarios y datos: Un primer piloto controlado de 22 usuarios dentro de la app.
 - Usuarios estrictamente de la provincia de Cádiz, 
-- Se almacenará exclusivamente: Nombre, correo electrónico, contraseña encriptada, nivel de juego y datos de los polideportivos.
+- Ya implementado en el registro (#127): nombre, nombre de usuario, correo electrónico, contraseña con hash, ciudad, nivel de juego y disponibilidad de portero.
+- Previsto en el MVP: datos de los polideportivos (nombre, dirección y ciudad, registrables por los propios usuarios cuando no haya ninguno en la lista), partidos, inscripciones y pagos según `../mapa-datos.md`.
 ### Lo que no haremos
 | Qué | Por qué |
 | :--- | :--- |

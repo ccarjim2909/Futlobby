@@ -68,6 +68,8 @@ Para hacer realidad nuestra plataforma de organización de partidos de fútbol a
 | Stripe API | Simulación de pagos seguros y retención de fondos | Tarifa por transacción estándar / modo pruebas gratuito. |
 
 ### Base de datos
+> Modelo canónico aprobado el 13/12/2026: el de [`docs/mapa-datos.md`](../mapa-datos.md), con polideportivo, pista, partido, inscripción y pago como entidades separadas enlazadas por referencias. Las tablas siguientes se conservan como propuesta anterior y quedan pendientes de alineación completa con ese modelo.
+
 #### Colección: usuarios
 
 | Campo | Tipo | Requerido | Notas / Restricciones |
