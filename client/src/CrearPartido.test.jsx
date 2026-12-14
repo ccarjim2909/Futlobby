@@ -21,7 +21,10 @@ afterEach(() => {
 const SUCCESS_RESPONSE = {
   ok: true,
   status: 201,
-  json: async () => ({ message: 'Partido creado correctamente' }),
+  json: async () => ({
+    message: 'Partido creado correctamente',
+    partido: { id: 'partido-123' },
+  }),
 };
 
 const ERROR_RESPONSE = {
@@ -151,6 +154,7 @@ describe('CrearPartido', () => {
 
     await screen.findByText(/partido creado/i);
     expect(screen.getByText(/has creado el partido correctamente/i)).toBeInTheDocument();
+    expect(screen.getByText(/partido-123/i)).toBeInTheDocument();
   });
 
   it('muestra el mensaje del backend cuando falla la validación (400)', async () => {

@@ -24,6 +24,7 @@ export function CrearPartido({ onBack }) {
   const [backendError, setBackendError] = useState(null);
   const [loading, setLoading] = useState(false);
   const [success, setSuccess] = useState(false);
+  const [partidoCreado, setPartidoCreado] = useState(null);
 
   const handleChange = (e) => {
     const { name, value } = e.target;
@@ -100,8 +101,17 @@ export function CrearPartido({ onBack }) {
       });
 
       if (result.ok) {
+        setPartidoCreado(result.data.partido);
         setSuccess(true);
         setErrors({});
+        setForm({
+          título: '',
+          fecha: '',
+          hora: '',
+          modalidad: '',
+          precio: '',
+          maximoJugadores: '',
+        });
       } else {
         setBackendError(result.error || 'Error al crear el partido');
       }
@@ -148,6 +158,11 @@ export function CrearPartido({ onBack }) {
         <div className="container">
           <h2>Partido creado</h2>
           <p>Has creado el partido correctamente.</p>
+          {partidoCreado && partidoCreado.id && (
+            <p>
+              Identificador del partido: <strong>{partidoCreado.id}</strong>
+            </p>
+          )}
           {onBack && (
             <button type="button" onClick={onBack}>
               Volver al inicio
