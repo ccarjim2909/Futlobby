@@ -2,6 +2,8 @@ import './App.css';
 import { useEffect, useState } from 'react';
 import { Register } from './Register.jsx';
 import { Login } from './Login.jsx';
+import { CrearPartido } from './CrearPartido.jsx';
+import { PrivateRoute } from './components/PrivateRoute.jsx';
 import { logoutUser } from './api.js';
 
 export default function App() {
@@ -113,6 +115,19 @@ export default function App() {
             </button>
             <Register onBack={handleBackToHome} />
           </section>
+        ) : view === 'crearPartido' ? (
+          <section className="section">
+            <button
+              type="button"
+              onClick={handleBackToHome}
+              className="back-button"
+            >
+              ← Volver al inicio
+            </button>
+            <PrivateRoute isAuthenticated={isAuthenticated}>
+              <CrearPartido onBack={handleBackToHome} />
+            </PrivateRoute>
+          </section>
         ) : (
           <section className="section hero">
             <h2>Bienvenido a Futlobby</h2>
@@ -132,6 +147,11 @@ export default function App() {
             {!isAuthenticated && (
               <button type="button" onClick={handleRegister}>
                 Crear cuenta
+              </button>
+            )}
+            {isAuthenticated && (
+              <button type="button" onClick={() => setView('crearPartido')}>
+                Crear partido
               </button>
             )}
           </section>
