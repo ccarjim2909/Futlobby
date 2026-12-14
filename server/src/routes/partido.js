@@ -13,6 +13,6 @@ const partidoLimiter = rateLimit({
 });
 
 const router = Router();
-router.post('/partidos', authenticate, partidoLimiter, validatePartido, crearPartido);
+router.post('/partidos', partidoLimiter, authenticate, validatePartido, crearPartido);
 
 export default router;
