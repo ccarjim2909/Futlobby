@@ -3,6 +3,7 @@ import helmet from 'helmet';
 import cookieParser from 'cookie-parser';
 import healthRouter from './routes/health.js';
 import authRouter from './routes/auth.js';
+import partidoRouter from './routes/partido.js';
 import { notFound } from './middlewares/notFound.js';
 import { errorHandler } from './middlewares/errorHandler.js';
 
@@ -13,6 +14,7 @@ app.use(express.json({ limit: '10kb' }));
 app.use(cookieParser());
 app.use('/api/health', healthRouter);
 app.use('/api/auth', authRouter);
+app.use('/api', partidoRouter);
 app.use(notFound);
 app.use(errorHandler);
 
