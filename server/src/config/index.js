@@ -57,7 +57,7 @@ export async function connectDB() {
   try {
     await mongoose.connect(MONGODB_URI, { serverSelectionTimeoutMS: 5000 });
     console.log('MongoDB connected');
-  } catch (error) {
+  } catch {
     console.error('Error conectando a MongoDB. Comprueba que el servidor de MongoDB está activo.');
     process.exit(1);
   }

@@ -8,7 +8,7 @@ export async function getHealth(req, res) {
   try {
     await mongoose.connection.db.command({ ping: 1 });
     return res.status(200).json({ status: 'ok', db: 'up' });
-  } catch (error) {
+  } catch {
     return res.status(503).json({ status: 'error', db: 'down' });
   }
 }
