@@ -1,4 +1,5 @@
 const API_AUTH_URL = '/api/auth';
+const API_PARTIDOS_URL = '/api/partidos';
 
 export async function registerUser(userData) {
   const response = await fetch(`${API_AUTH_URL}/register`, {
@@ -43,6 +44,33 @@ export async function loginUser(credentials) {
       ok: false,
       status: response.status,
       error: data.error || 'Error al iniciar sesión',
+    };
+  }
+
+  return {
+    ok: true,
+    status: response.status,
+    data,
+  };
+}
+
+export async function crearPartido(partidoData) {
+  const response = await fetch(`${API_PARTIDOS_URL}`, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+    },
+    credentials: 'include',
+    body: JSON.stringify(partidoData),
+  });
+
+  const data = await response.json().catch(() => ({}));
+
+  if (!response.ok) {
+    return {
+      ok: false,
+      status: response.status,
+      error: data.error || 'Error al crear el partido',
     };
   }
 
