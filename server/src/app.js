@@ -5,6 +5,11 @@ import healthRouter from './routes/health.js';
 import authRouter from './routes/auth.js';
 import partidoRouter from './routes/partido.js';
 import polideportivoRouter from './routes/polideportivo.js';
+import {
+  asegurarSid,
+  doubleCsrfProtection,
+  generateCsrfToken,
+} from './middlewares/csrf.js';
 import { notFound } from './middlewares/notFound.js';
 import { errorHandler } from './middlewares/errorHandler.js';
 
