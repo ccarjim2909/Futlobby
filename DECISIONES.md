@@ -108,3 +108,19 @@
 - El calendario válido es el de la wiki: 9 sprints, del 27/11 al 11/2, y defensa final el 12/2.
   La planificación anterior de 6 sprints del presupuesto queda sustituida; sus costes en euros
   quedan pendientes de recalcular.
+
+## 2026-12-15 · Consulta de partidos creados por el organizador (Sprint 3)
+
+- Endpoint: GET /api/partidos (consulta) y POST /api/partidos (creación, ya existente).
+- Arquitectura backend: ruta (partido.js) → controlador (partido.controller.js) → modelo (Partido.js).
+- Autenticación: reutiliza middleware authenticate (cookie JWT); filtra por organizador = req.user.id;
+  populate('organizador', 'name email'); ordena por fecha y hora ascendente (más próxima primero).
+- Respuesta exitosa: 200 con { partidos: [...] }; cada partido incluye id, título, fecha, hora,
+  modalidad, precio, maximoJugadores y organizador. El precio se formatea a 2 decimales para mostrar
+  correctamente euros.
+- Errores: 401 si la sesión no es válida o caducada; 500 gestionado por errorHandler.
+- Frontend: client/src/api.js con obtenerMisPartidos() (fetch con credentials: 'include');
+  componente client/src/PartidosCreados.jsx con estados de carga, vacío y error; integrado en App.jsx
+  con <PrivateRoute> y botón "Mis partidos".
+- Pruebas: server/tests/partidos/listarPartidos.test.js (3 pruebas) y
+  client/src/PartidosCreados.test.jsx (5 pruebas).
