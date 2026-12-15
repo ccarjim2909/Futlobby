@@ -26,3 +26,29 @@ app.use((req, res, next) => {
     'Access-Control-Allow-Methods',
     'GET, POST, PUT, DELETE, OPTIONS',
   );
+  res.header(
+    'Access-Control-Allow-Headers',
+    'Content-Type, Authorization, Cookie, X-CSRF-Token',
+  );
+
+  if (req.method === 'OPTIONS') {
+    return res.status(204).end();
+  }
+
+  return next();
+});
+
+app.use(asegurarSid);
+app.get('/api/csrf-token', (req, res) => {
+  res.json({ token: generateCsrfToken(req, res) });
+});
+app.use(doubleCsrfProtection);
+
+app.use('/api/health', healthRouter);
+app.use('/api/auth', authRouter);
+app.use('/api', partidoRouter);
+app.use('/api/polideportivos', polideportivoRouter);
+app.use(notFound);
+app.use(errorHandler);
+
+export default app;
