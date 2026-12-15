@@ -152,3 +152,16 @@
   con <PrivateRoute> y botón "Mis partidos".
 - Pruebas: server/tests/partidos/listarPartidos.test.js (3 pruebas) y
   client/src/PartidosCreados.test.jsx (5 pruebas).
+
+## 2026-12-15 · #131 Protección CSRF — falso positivo de CodeQL
+
+- Alerta: CodeQL `js/missing-token-validation` en `server/src/app.js:20` (`cookieParser()`).
+- Estado: falso positivo, acordado por el equipo y reportado como tal.
+- Justificación: la protección CSRF está implementada de forma real y verificable con `csrf-csrf`
+  (patrón double-submit cookie) en `server/src/middlewares/csrf.js` y aplicada en
+  `server/src/app.js:45` mediante `doubleCsrfProtection`, tras `asegurarSid` (app.js:41). El endpoint
+  `GET /api/csrf-token` (app.js:42-44) expone el token y queda exento de la protección al ser GET.
+- Motivo de la alerta: el análisis estático de CodeQL no rastrea la validación del token CSRF a través
+  del límite de módulo (`csrf.js`), por lo que no vincula `cookieParser()` con `doubleCsrfProtection`.
+- Decisión del equipo: no se modifica el código. La protección se comprueba con tests
+  (`server/tests/helpers/csrf.js`: sin token → 403) y con `npm test` / `npm run lint` limpios.
