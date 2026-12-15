@@ -2,9 +2,9 @@ const horaRegex = /^([0-1]?[0-9]|2[0-3]):[0-5][0-9]$/;
 const modalidadesValidas = ['F5', 'F7', 'F11'];
 
 export function validatePartido(req, res, next) {
-  const { título, fecha, hora, modalidad, precio, maximoJugadores, polideportivo } = req.body;
+  const { titulo, fecha, hora, modalidad, precio, maximoJugadores, polideportivo } = req.body;
 
-  const requiredFields = { título, fecha, hora, modalidad, precio, maximoJugadores, polideportivo };
+  const requiredFields = { titulo, fecha, hora, modalidad, precio, maximoJugadores, polideportivo };
   const missing = Object.entries(requiredFields).find(([, value]) => value === undefined || value === null || value === '');
   if (missing) {
     const error = new Error(`El campo ${missing[0]} es obligatorio`);
@@ -18,8 +18,8 @@ export function validatePartido(req, res, next) {
     return next(error);
   }
 
-  if (typeof título !== 'string' || título.trim().length === 0) {
-    const error = new Error('El título es obligatorio');
+  if (typeof titulo !== 'string' || titulo.trim().length === 0) {
+    const error = new Error('El titulo es obligatorio');
     error.status = 400;
     return next(error);
   }
