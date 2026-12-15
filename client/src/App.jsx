@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react';
 import { Register } from './Register.jsx';
 import { Login } from './Login.jsx';
 import { CrearPartido } from './CrearPartido.jsx';
+import { PartidosCreados } from './PartidosCreados.jsx';
 import { PrivateRoute } from './components/PrivateRoute.jsx';
 import { logoutUser } from './api.js';
 
@@ -10,6 +11,13 @@ export default function App() {
   const [status, setStatus] = useState('idle');
   const [view, setView] = useState('home');
   const [user, setUser] = useState(null);
+
+  const handleIrAMisPartidos = () => setView('misPartidos');
+  const handleIrACrearPartido = () => setView('crearPartido');
+  const handleRedirigirLogin = () => {
+    setUser(null);
+    setView('login');
+  };
 
   useEffect(() => {
     let cancelled = false;
@@ -128,6 +136,23 @@ export default function App() {
               <CrearPartido onBack={handleBackToHome} />
             </PrivateRoute>
           </section>
+        ) : view === 'misPartidos' ? (
+          <section className="section">
+            <button
+              type="button"
+              onClick={handleBackToHome}
+              className="back-button"
+            >
+              ← Volver al inicio
+            </button>
+            <PrivateRoute isAuthenticated={isAuthenticated}>
+              <PartidosCreados
+                onBack={handleBackToHome}
+                onGoToCrearPartido={handleIrACrearPartido}
+                onRedirectLogin={handleRedirigirLogin}
+              />
+            </PrivateRoute>
+          </section>
         ) : (
           <section className="section hero">
             <h2>Bienvenido a Futlobby</h2>
@@ -141,18 +166,29 @@ export default function App() {
                 Sesión iniciada como <strong>{user.name}</strong>
               </p>
             )}
-            <button type="button" onClick={handleLogout}>
-              {isAuthenticated ? 'Cerrar sesión' : 'Iniciar sesión'}
-            </button>
+            {isAuthenticated ? (
+              <button type="button" onClick={handleLogout}>
+                Cerrar sesión
+              </button>
+            ) : (
+              <button type="button" onClick={() => setView('login')}>
+                Iniciar sesión
+              </button>
+            )}
             {!isAuthenticated && (
               <button type="button" onClick={handleRegister}>
                 Crear cuenta
               </button>
             )}
             {isAuthenticated && (
-              <button type="button" onClick={() => setView('crearPartido')}>
-                Crear partido
-              </button>
+              <>
+                <button type="button" onClick={() => setView('crearPartido')}>
+                  Crear partido
+                </button>
+                <button type="button" onClick={handleIrAMisPartidos}>
+                  Mis partidos
+                </button>
+              </>
             )}
           </section>
         )}

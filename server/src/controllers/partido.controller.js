@@ -86,7 +86,7 @@ export async function obtenerPartido(req, res, next) {
       message: 'Partido encontrado',
       partido: {
         id: partido._id,
-        título: partido.título,
+        titulo: partido.titulo,
         fecha: partido.fecha,
         hora: partido.hora,
         modalidad: partido.modalidad,
@@ -95,6 +95,31 @@ export async function obtenerPartido(req, res, next) {
         organizador: partido.organizador,
         polideportivo: partido.polideportivo,
       },
+    });
+  } catch (error) {
+    return next(error);
+  }
+}
+
+export async function listarPartidos(req, res, next) {
+  try {
+    const partidos = await Partido.find({ organizador: req.user.id })
+      .populate('organizador', 'name email')
+      .populate('polideportivo', 'nombre direccion ciudad')
+      .sort({ fecha: 1, hora: 1 });
+
+    return res.status(200).json({
+      partidos: partidos.map((p) => ({
+        id: p._id,
+        titulo: p.titulo,
+        fecha: p.fecha,
+        hora: p.hora,
+        modalidad: p.modalidad,
+        precio: p.precio,
+        maximoJugadores: p.maximoJugadores,
+        organizador: p.organizador,
+        polideportivo: p.polideportivo,
+      })),
     });
   } catch (error) {
     return next(error);
