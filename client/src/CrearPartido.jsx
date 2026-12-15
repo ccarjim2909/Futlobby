@@ -1,5 +1,5 @@
-import { useState } from 'react';
-import { crearPartido } from './api.js';
+import { useState, useEffect } from 'react';
+import { crearPartido, obtenerPolideportivos, registrarPolideportivo } from './api.js';
 
 const MODALIDADES = ['F5', 'F7', 'F11'];
 
@@ -25,6 +25,20 @@ export function CrearPartido({ onBack }) {
   const [loading, setLoading] = useState(false);
   const [success, setSuccess] = useState(false);
   const [partidoCreado, setPartidoCreado] = useState(null);
+
+  useEffect(() => {
+    let ignorar = false;
+    const cargarPolideportivos = async () => {
+      const result = await obtenerPolideportivos();
+      if (!ignorar && result.ok) {
+        setPolideportivos(result.data.polideportivos || []);
+      }
+    };
+    cargarPolideportivos();
+    return () => {
+      ignorar = true;
+    };
+  }, []);
 
   const handleChange = (e) => {
     const { name, value } = e.target;
@@ -98,6 +112,7 @@ export function CrearPartido({ onBack }) {
         modalidad: form.modalidad,
         precio: Number(form.precio),
         maximoJugadores: Number(form.maximoJugadores),
+        polideportivo: polideportivoSeleccionado,
       });
 
       if (result.ok) {
@@ -127,8 +142,10 @@ export function CrearPartido({ onBack }) {
     setNuevoPolideportivo((prev) => ({ ...prev, [name]: value }));
   };
 
-  const handleAgregarPolideportivo = (e) => {
+  const handleAgregarPolideportivo = async (e) => {
     e.preventDefault();
+    setBackendError(null);
+
     if (
       !nuevoPolideportivo.nombre.trim() ||
       !nuevoPolideportivo.direccion.trim() ||
@@ -138,18 +155,29 @@ export function CrearPartido({ onBack }) {
       return;
     }
 
-    const nuevo = {
-      id: `local-${Date.now()}`,
+    const result = await registrarPolideportivo({
       nombre: nuevoPolideportivo.nombre.trim(),
       direccion: nuevoPolideportivo.direccion.trim(),
       ciudad: nuevoPolideportivo.ciudad.trim(),
+    });
+
+    if (!result.ok) {
+      setBackendError(result.error || 'Error al registrar el polideportivo');
+      return;
+    }
+
+    const creado = result.data.polideportivo;
+    const opcion = {
+      id: creado.id,
+      nombre: creado.nombre,
+      direccion: creado.direccion,
+      ciudad: creado.ciudad,
     };
 
-    setPolideportivos((prev) => [...prev, nuevo]);
-    setPolideportivoSeleccionado(nuevo.id);
+    setPolideportivos((prev) => [...prev, opcion]);
+    setPolideportivoSeleccionado(creado.id);
     setNuevoPolideportivo({ nombre: '', direccion: '', ciudad: '' });
     setMostrarFormPolideportivo(false);
-    setBackendError(null);
   };
 
   if (success) {
@@ -323,64 +351,62 @@ export function CrearPartido({ onBack }) {
                 Añadir polideportivo
               </button>
             </div>
-            <p className="polideportivo-nota">
-              Este desplegable está vacío al iniciar. Usa «Añadir polideportivo»
-              para registrar uno en esta sesión. El formulario definitivo lo
-              conectará el compañero encargado de polideportivos.
-            </p>
+
           </div>
 
           {mostrarFormPolideportivo && (
             <div className="field polideportivo-form">
               <h3>Registrar polideportivo nuevo</h3>
-              <form onSubmit={handleAgregarPolideportivo} noValidate>
-                <div className="subfield">
-                  <label htmlFor="polideportivo-nombre">Nombre</label>
-                  <input
-                    id="polideportivo-nombre"
-                    name="nombre"
-                    type="text"
-                    value={nuevoPolideportivo.nombre}
-                    onChange={handlePolideportivoChange}
-                    placeholder="Polideportivo Municipal"
-                    disabled={loading}
-                  />
-                </div>
-                <div className="subfield">
-                  <label htmlFor="polideportivo-direccion">Dirección</label>
-                  <input
-                    id="polideportivo-direccion"
-                    name="direccion"
-                    type="text"
-                    value={nuevoPolideportivo.direccion}
-                    onChange={handlePolideportivoChange}
-                    placeholder="Calle Mayor, 1"
-                    disabled={loading}
-                  />
-                </div>
-                <div className="subfield">
-                  <label htmlFor="polideportivo-ciudad">Ciudad</label>
-                  <input
-                    id="polideportivo-ciudad"
-                    name="ciudad"
-                    type="text"
-                    value={nuevoPolideportivo.ciudad}
-                    onChange={handlePolideportivoChange}
-                    placeholder="Cádiz"
-                    disabled={loading}
-                  />
-                </div>
-                <button type="submit" disabled={loading}>
-                  Guardar polideportivo
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setMostrarFormPolideportivo(false)}
-                  className="secondary"
-                >
-                  Cancelar
-                </button>
-              </form>
+              <div className="subfield">
+                <label htmlFor="polideportivo-nombre">Nombre</label>
+                <input
+                  id="polideportivo-nombre"
+                  name="nombre"
+                  type="text"
+                  value={nuevoPolideportivo.nombre}
+                  onChange={handlePolideportivoChange}
+                  placeholder="Polideportivo Municipal"
+                  disabled={loading}
+                />
+              </div>
+              <div className="subfield">
+                <label htmlFor="polideportivo-direccion">Dirección</label>
+                <input
+                  id="polideportivo-direccion"
+                  name="direccion"
+                  type="text"
+                  value={nuevoPolideportivo.direccion}
+                  onChange={handlePolideportivoChange}
+                  placeholder="Calle Mayor, 1"
+                  disabled={loading}
+                />
+              </div>
+              <div className="subfield">
+                <label htmlFor="polideportivo-ciudad">Ciudad</label>
+                <input
+                  id="polideportivo-ciudad"
+                  name="ciudad"
+                  type="text"
+                  value={nuevoPolideportivo.ciudad}
+                  onChange={handlePolideportivoChange}
+                  placeholder="Cádiz"
+                  disabled={loading}
+                />
+              </div>
+              <button
+                type="button"
+                onClick={handleAgregarPolideportivo}
+                disabled={loading}
+              >
+                Guardar polideportivo
+              </button>
+              <button
+                type="button"
+                onClick={() => setMostrarFormPolideportivo(false)}
+                className="secondary"
+              >
+                Cancelar
+              </button>
             </div>
           )}
 

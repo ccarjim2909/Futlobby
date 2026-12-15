@@ -1,8 +1,8 @@
 import { describe, it, expect, beforeAll, afterAll, beforeEach } from 'vitest';
-import request from 'supertest';
 import mongoose from 'mongoose';
 import app from '../../src/app.js';
 import User from '../../src/models/User.js';
+import { csrfRequest } from '../helpers/csrf.js';
 
 const BASE_URI = 'mongodb://127.0.0.1:27017/cata_test_login';
 
@@ -32,13 +32,11 @@ beforeEach(async () => {
 
 describe('POST /api/auth/login', () => {
   it('inicia sesión con credenciales correctas y devuelve cookie HttpOnly', async () => {
-    const res = await request(app)
-      .post('/api/auth/login')
-      .send({
-        email: registerPayload.email,
-        password: registerPayload.password,
-      })
-      .expect(200);
+    const res = await csrfRequest(app, 'post', '/api/auth/login', {
+      email: registerPayload.email,
+      password: registerPayload.password,
+    });
+    expect(res.status).toBe(200);
 
     expect(res.body.message).toBe('Sesión iniciada correctamente');
 
@@ -53,10 +51,11 @@ describe('POST /api/auth/login', () => {
   it('rechaza credenciales incorrectas cuando el email no existe con 401', async () => {
 
 
-    const res = await request(app)
-      .post('/api/auth/login')
-      .send({ email: 'noexiste@example.com', password: 'Aa1!bbbb' })
-      .expect(401);
+    const res = await csrfRequest(app, 'post', '/api/auth/login', {
+      email: 'noexiste@example.com',
+      password: 'Aa1!bbbb',
+    });
+    expect(res.status).toBe(401);
 
     expect(res.body.error).toBe('Credenciales incorrectas');
   });
@@ -64,19 +63,18 @@ describe('POST /api/auth/login', () => {
   it('rechaza credenciales incorrectas cuando la contraseña no coincide con 401', async () => {
 
 
-    const res = await request(app)
-      .post('/api/auth/login')
-      .send({ email: registerPayload.email, password: 'Bb2@cccc' })
-      .expect(401);
+    const res = await csrfRequest(app, 'post', '/api/auth/login', {
+      email: registerPayload.email,
+      password: 'Bb2@cccc',
+    });
+    expect(res.status).toBe(401);
 
     expect(res.body.error).toBe('Credenciales incorrectas');
   });
 
   it('rechaza campos obligatorios faltantes con 400', async () => {
-    const res = await request(app)
-      .post('/api/auth/login')
-      .send({})
-      .expect(400);
+    const res = await csrfRequest(app, 'post', '/api/auth/login', {});
+    expect(res.status).toBe(400);
 
     expect(res.body.error).toBeDefined();
   });
@@ -84,10 +82,11 @@ describe('POST /api/auth/login', () => {
   it('no revela si el email existe al fallar la contraseña', async () => {
 
 
-    const res = await request(app)
-      .post('/api/auth/login')
-      .send({ email: registerPayload.email, password: 'Bb2@cccc' })
-      .expect(401);
+    const res = await csrfRequest(app, 'post', '/api/auth/login', {
+      email: registerPayload.email,
+      password: 'Bb2@cccc',
+    });
+    expect(res.status).toBe(401);
 
     expect(res.body.error).toBe('Credenciales incorrectas');
   });
@@ -97,14 +96,23 @@ describe('POST /api/auth/logout', () => {
   it('elimina la cookie de sesión', async () => {
 
 
-    await request(app)
-      .post('/api/auth/login')
-      .send({
-        email: registerPayload.email,
-        password: registerPayload.password,
-      });
+    const loginRes = await csrfRequest(app, 'post', '/api/auth/login', {
+      email: registerPayload.email,
+      password: registerPayload.password,
+    });
 
-    const res = await request(app).post('/api/auth/logout').expect(200);
+    const authCookie = loginRes.headers['set-cookie'].find((c) =>
+      c.startsWith('token='),
+    );
+
+    const res = await csrfRequest(
+      app,
+      'post',
+      '/api/auth/logout',
+      undefined,
+      [authCookie],
+    );
+    expect(res.status).toBe(200);
 
     expect(res.body.message).toBe('Sesión cerrada correctamente');
 
