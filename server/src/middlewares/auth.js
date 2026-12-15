@@ -26,7 +26,7 @@ export function authenticate(req, res, next) {
       id: decoded.id,
     };
     return next();
-  } catch (error) {
+  } catch {
     const authError = new Error('Sesión no válida o caducada');
     authError.status = 401;
     return next(authError);

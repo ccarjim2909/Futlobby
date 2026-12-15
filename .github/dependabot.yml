@@ -1,46 +1,46 @@
 version: 2
-updates:
-  - package-ecosystem: "npm"
-    directory: "/client"
+
+multi-ecosystem-groups:
+  futlobby-dependencies:
     schedule:
       interval: "weekly"
       day: "monday"
-    groups:
-      minor-and-patch:
-        patterns:
-          - "*"
-        update-types:
-          - "minor"
-          - "patch"
+      time: "08:00"
+      timezone: "Europe/Madrid"
+
+updates:
+  - package-ecosystem: "npm"
+    directory: "/client"
+    patterns: ["*"]
+    multi-ecosystem-group: "futlobby-dependencies"
+    update-types:
+      - "major"
+      - "minor"
+      - "patch"
+    ignore:
+      - dependency-name: "eslint"
+        update-types: ["major"]
     target-branch: "develop"
     open-pull-requests-limit: 10
 
   - package-ecosystem: "npm"
     directory: "/server"
-    schedule:
-      interval: "weekly"
-      day: "monday"
-    groups:
-      minor-and-patch:
-        patterns:
-          - "*"
-        update-types:
-          - "minor"
-          - "patch"
+    patterns: ["*"]
+    multi-ecosystem-group: "futlobby-dependencies"
+    update-types:
+      - "major"
+      - "minor"
+      - "patch"
     target-branch: "develop"
     open-pull-requests-limit: 10
 
   - package-ecosystem: "github-actions"
     directory: "/"
-    schedule:
-      interval: "weekly"
-      day: "monday"
-    groups:
-      minor-and-patch:
-        patterns:
-          - "*"
-        update-types:
-          - "minor"
-          - "patch"
+    patterns: ["*"]
+    multi-ecosystem-group: "futlobby-dependencies"
+    update-types:
+      - "major"
+      - "minor"
+      - "patch"
     target-branch: "develop"
     open-pull-requests-limit: 10
