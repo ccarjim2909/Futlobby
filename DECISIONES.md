@@ -127,6 +127,16 @@
   La planificación anterior de 6 sprints del presupuesto queda sustituida; sus costes en euros
   quedan pendientes de recalcular.
 
+## 2026-12-15 · #131 Protección CSRF (Sprint 3)
+
+- Dependencia nueva del servidor: `csrf-csrf` (patrón double-submit cookie). Se declara en `server/package.json` y se instala.
+- Middleware `server/src/middlewares/csrf.js`: usa `doubleCsrf({...})` de `csrf-csrf` con `getSecret` derivado de `JWT_SECRET`, `getSessionIdentifier` desde la cookie `sid`, cookie `csrf` con `SameSite=Strict` y `httpOnly`, y lectura del token por cabecera `X-CSRF-Token`.
+- `server/src/app.js`: `GET /api/csrf-token` expone el token y queda exenta del middleware; `doubleCsrfProtection` se aplica después, protegiendo solo métodos mutantes (POST/PUT/PATCH/DELETE).
+- `asegurarSid` garantiza la cookie `sid` antes de la validación CSRF.
+- Cliente `client/src/api.js`: no se modificó en este trozo (las peticiones del navegador aún no envían el token; se deja para una funcionalidad posterior).
+- Tests del servidor: se añade `server/tests/helpers/csrf.js` que obtiene el token vía `GET /api/csrf-token` y lo reenvía con las cookies en cada petición mutante, manteniendo la protección real (sin token → 403).
+- Ajustes preexistentes revelados al activar CSRF: `validatePartido.js` y `partido.controller.js` usan `título` (con acento) de forma consistente con el modelo; `listarPartidos.test.js` crea un `Polideportivo` con nombre único para evitar `duplicate key`.
+
 ## 2026-12-15 · Consulta de partidos creados por el organizador (Sprint 3)
 
 - Endpoint: GET /api/partidos (consulta) y POST /api/partidos (creación, ya existente).

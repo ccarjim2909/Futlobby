@@ -5,6 +5,7 @@ import app from '../../src/app.js';
 import User from '../../src/models/User.js';
 import Partido from '../../src/models/Partido.js';
 import Polideportivo from '../../src/models/Polideportivo.js';
+import { csrfRequest } from '../helpers/csrf.js';
 
 const BASE_URI = 'mongodb://127.0.0.1:27017/cata_test_obtener_partido';
 
@@ -35,7 +36,7 @@ beforeEach(async () => {
   await Partido.deleteMany({});
   await Polideportivo.deleteMany({});
 
-  await request(app).post('/api/auth/register').send(usuarioPayload);
+  await csrfRequest(app, 'post', '/api/auth/register', usuarioPayload);
 
   const usuario = await User.findOne({ email: usuarioPayload.email });
 
@@ -58,9 +59,10 @@ beforeEach(async () => {
   });
   partidoId = partido._id;
 
-  const loginRes = await request(app)
-    .post('/api/auth/login')
-    .send({ email: usuarioPayload.email, password: usuarioPayload.password });
+  const loginRes = await csrfRequest(app, 'post', '/api/auth/login', {
+    email: usuarioPayload.email,
+    password: usuarioPayload.password,
+  });
 
   cookie = loginRes.headers['set-cookie'][0];
 });

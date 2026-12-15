@@ -1,9 +1,9 @@
 import { describe, it, expect, beforeAll, afterAll, beforeEach } from 'vitest';
-import request from 'supertest';
 import mongoose from 'mongoose';
 import app from '../../src/app.js';
 import Polideportivo from '../../src/models/Polideportivo.js';
 import User from '../../src/models/User.js';
+import { csrfRequest } from '../helpers/csrf.js';
 
 const BASE_URI = 'mongodb://127.0.0.1:27017/cata_test_polideportivos_crear';
 
@@ -38,22 +38,22 @@ beforeEach(async () => {
   await User.deleteMany({});
   await Polideportivo.deleteMany({});
 
-  await request(app).post('/api/auth/register').send(usuarioPayload);
+  await csrfRequest(app, 'post', '/api/auth/register', usuarioPayload);
 
-  const loginRes = await request(app)
-    .post('/api/auth/login')
-    .send({ email: usuarioPayload.email, password: usuarioPayload.password });
+  const loginRes = await csrfRequest(app, 'post', '/api/auth/login', {
+    email: usuarioPayload.email,
+    password: usuarioPayload.password,
+  });
 
   cookie = loginRes.headers['set-cookie'][0];
 });
 
 describe('POST /api/polideportivos', () => {
   it('crea un polideportivo válido y normaliza el nombre a minúsculas', async () => {
-    const res = await request(app)
-      .post('/api/polideportivos')
-      .set('Cookie', cookie)
-      .send(polideportivoPayload)
-      .expect(201);
+    const res = await csrfRequest(app, 'post', '/api/polideportivos', polideportivoPayload, [
+      cookie,
+    ]);
+    expect(res.status).toBe(201);
 
     expect(res.body.message).toBe('Polideportivo registrado correctamente');
     expect(res.body.polideportivo.nombre).toBe('polideportivo municipal');
@@ -67,46 +67,43 @@ describe('POST /api/polideportivos', () => {
   });
 
   it('rechaza duplicado por nombre normalizado con 409 y mensaje exacto', async () => {
-    await request(app)
-      .post('/api/polideportivos')
-      .set('Cookie', cookie)
-      .send(polideportivoPayload)
-      .expect(201);
+    await csrfRequest(app, 'post', '/api/polideportivos', polideportivoPayload, [cookie]);
 
-    const res = await request(app)
-      .post('/api/polideportivos')
-      .set('Cookie', cookie)
-      .send({ ...polideportivoPayload, nombre: polideportivoPayload.nombre.toUpperCase() })
-      .expect(409);
+    const res = await csrfRequest(
+      app,
+      'post',
+      '/api/polideportivos',
+      { ...polideportivoPayload, nombre: polideportivoPayload.nombre.toUpperCase() },
+      [cookie],
+    );
+    expect(res.status).toBe(409);
 
     expect(res.body.error).toBe('Ya existe este polideportivo');
   });
 
   it('rechaza campos obligatorios faltantes con 400', async () => {
-    const res = await request(app)
-      .post('/api/polideportivos')
-      .set('Cookie', cookie)
-      .send({})
-      .expect(400);
+    const res = await csrfRequest(app, 'post', '/api/polideportivos', {}, [cookie]);
+    expect(res.status).toBe(400);
 
     expect(res.body.error).toBeDefined();
   });
 
   it('rechaza nombre vacío con 400', async () => {
-    const res = await request(app)
-      .post('/api/polideportivos')
-      .set('Cookie', cookie)
-      .send({ ...polideportivoPayload, nombre: '   ' })
-      .expect(400);
+    const res = await csrfRequest(
+      app,
+      'post',
+      '/api/polideportivos',
+      { ...polideportivoPayload, nombre: '   ' },
+      [cookie],
+    );
+    expect(res.status).toBe(400);
 
     expect(res.body.error).toBeDefined();
   });
 
   it('rechaza el acceso sin sesión válida con 401', async () => {
-    const res = await request(app)
-      .post('/api/polideportivos')
-      .send(polideportivoPayload)
-      .expect(401);
+    const res = await csrfRequest(app, 'post', '/api/polideportivos', polideportivoPayload);
+    expect(res.status).toBe(401);
 
     expect(res.body.error).toBeDefined();
   });

@@ -86,7 +86,7 @@ export async function obtenerPartido(req, res, next) {
       message: 'Partido encontrado',
       partido: {
         id: partido._id,
-        titulo: partido.titulo,
+        título: partido.título,
         fecha: partido.fecha,
         hora: partido.hora,
         modalidad: partido.modalidad,
@@ -111,7 +111,7 @@ export async function listarPartidos(req, res, next) {
     return res.status(200).json({
       partidos: partidos.map((p) => ({
         id: p._id,
-        titulo: p.titulo,
+        título: p.título,
         fecha: p.fecha,
         hora: p.hora,
         modalidad: p.modalidad,

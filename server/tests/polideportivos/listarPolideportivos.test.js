@@ -4,6 +4,7 @@ import mongoose from 'mongoose';
 import app from '../../src/app.js';
 import Polideportivo from '../../src/models/Polideportivo.js';
 import User from '../../src/models/User.js';
+import { csrfRequest } from '../helpers/csrf.js';
 
 const BASE_URI = 'mongodb://127.0.0.1:27017/cata_test_polideportivos_listar';
 
@@ -32,28 +33,31 @@ beforeEach(async () => {
   await User.deleteMany({});
   await Polideportivo.deleteMany({});
 
-  await request(app).post('/api/auth/register').send(usuarioPayload);
+  await csrfRequest(app, 'post', '/api/auth/register', usuarioPayload);
 
-  const loginRes = await request(app)
-    .post('/api/auth/login')
-    .send({ email: usuarioPayload.email, password: usuarioPayload.password });
+  const loginRes = await csrfRequest(app, 'post', '/api/auth/login', {
+    email: usuarioPayload.email,
+    password: usuarioPayload.password,
+  });
 
   cookie = loginRes.headers['set-cookie'][0];
 });
 
 describe('GET /api/polideportivos', () => {
   it('lista solo polideportivos disponibles', async () => {
-    await request(app)
-      .post('/api/polideportivos')
-      .set('Cookie', cookie)
-      .send({ nombre: 'Polideportivo A', direccion: 'Calle 1', ciudad: 'Cádiz' })
-      .expect(201);
+    const res = await csrfRequest(app, 'post', '/api/polideportivos', {
+      nombre: 'Polideportivo A',
+      direccion: 'Calle 1',
+      ciudad: 'Cádiz',
+    }, [cookie]);
+    expect(res.status).toBe(201);
 
-    await request(app)
-      .post('/api/polideportivos')
-      .set('Cookie', cookie)
-      .send({ nombre: 'Polideportivo B', direccion: 'Calle 2', ciudad: 'Sevilla' })
-      .expect(201);
+    const res2 = await csrfRequest(app, 'post', '/api/polideportivos', {
+      nombre: 'Polideportivo B',
+      direccion: 'Calle 2',
+      ciudad: 'Sevilla',
+    }, [cookie]);
+    expect(res2.status).toBe(201);
 
     await Polideportivo.create({
       nombre: 'polideportivo cerrado',
@@ -62,20 +66,20 @@ describe('GET /api/polideportivos', () => {
       disponible: false,
     });
 
-    const res = await request(app)
+    const listRes = await request(app)
       .get('/api/polideportivos')
       .set('Cookie', cookie)
       .expect(200);
 
-    expect(res.body.polideportivos).toHaveLength(2);
+    expect(listRes.body.polideportivos).toHaveLength(2);
     expect(
-      res.body.polideportivos.some((p) => p.nombre === 'polideportivo a'),
+      listRes.body.polideportivos.some((p) => p.nombre === 'polideportivo a'),
     ).toBe(true);
     expect(
-      res.body.polideportivos.some((p) => p.nombre === 'polideportivo b'),
+      listRes.body.polideportivos.some((p) => p.nombre === 'polideportivo b'),
     ).toBe(true);
     expect(
-      res.body.polideportivos.some((p) => p.nombre === 'polideportivo cerrado'),
+      listRes.body.polideportivos.some((p) => p.nombre === 'polideportivo cerrado'),
     ).toBe(false);
   });
 

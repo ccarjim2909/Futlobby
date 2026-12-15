@@ -23,7 +23,7 @@ export function asegurarSid(req, res, next) {
   return next();
 }
 
-export const { doubleCsrfProtection, generateCsrfToken } = doubleCsrf({
+export const { doubleCsrfProtection, generateToken: generateCsrfToken } = doubleCsrf({
   getSecret: () => CSRF_SECRET,
   getSessionIdentifier: (req) => req.cookies?.[SID_COOKIE] ?? '',
   cookieName: esProduccion ? '__Host-csrf' : 'csrf',
