@@ -2,7 +2,7 @@ import { Router } from 'express';
 import rateLimit from 'express-rate-limit';
 import { authenticate } from '../middlewares/auth.js';
 import { validatePartido } from '../middlewares/validatePartido.js';
-import { crearPartido } from '../controllers/partido.controller.js';
+import { crearPartido, obtenerPartido } from '../controllers/partido.controller.js';
 
 const partidoLimiter = rateLimit({
   windowMs: 15 * 60 * 1000, // 15 minutos
@@ -14,5 +14,6 @@ const partidoLimiter = rateLimit({
 
 const router = Router();
 router.post('/partidos', partidoLimiter, authenticate, validatePartido, crearPartido);
+router.get('/partidos/:id', partidoLimiter, authenticate, obtenerPartido);
 
 export default router;

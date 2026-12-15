@@ -37,6 +37,11 @@ const partidoSchema = new mongoose.Schema(
       ref: 'User',
       required: true,
     },
+    polideportivo: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: 'Polideportivo',
+      required: true,
+    },
   },
   { timestamps: true },
 );

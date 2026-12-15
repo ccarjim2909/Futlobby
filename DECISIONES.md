@@ -79,6 +79,24 @@
   usuarios cuando no hay polideportivos disponibles. Se asume que los usuarios escribirán bien el
   nombre; la normalización evita duplicados por mayúsculas/minúsculas.
 
+## 2026-12-15 · #130 Implementación (Sprint 3)
+
+- Modelo `Polideportivo` (`server/src/models/Polideportivo.js`): `nombre` (trim, único, normalizado
+  a minúsculas en `pre('save')`), `direccion`, `ciudad`, `disponible` (Boolean, default `true`).
+- Rutas protegidas con `authenticate`: `POST /api/polideportivos` (crear) y `GET /api/polideportivos`
+  (listar solo `{ disponible: true }`). Duplicado por nombre normalizado responde 409 con el mensaje
+  exacto «Ya existe este polideportivo».
+- Campo `polideportivo` (`ObjectId` ref `Polideportivo`, `required: true`) en el esquema de `Partido`.
+  Al crear un partido, el servidor comprueba con `Polideportivo.findById()` que exista y que
+  `disponible === true` (400 si no existe o no está disponible). La respuesta 201 incluye
+  `.populate('polideportivo', 'nombre direccion ciudad')`.
+- Endpoint `GET /api/partidos/:id` (autenticado) que devuelve el partido con el polideportivo
+  poblado (`nombre`, `direccion`, `ciudad`).
+- Frontend `CrearPartido.jsx` conectado a la API real: carga polideportivos al montar, registra uno
+  nuevo vía `POST /api/polideportivos`, envía la referencia `ObjectId` al crear el partido y muestra
+  los errores del backend (incluido «Ya existe este polideportivo»). El subformulario de nuevo
+  polideportivo no está anidado dentro del `<form>` principal.
+
 ## 2026-12-13 · Alcance del MVP
 
 - Por ahora quedan fuera del MVP la reserva de pistas dentro de la aplicación y el *matchmaking*

@@ -1,5 +1,6 @@
 const API_AUTH_URL = '/api/auth';
 const API_PARTIDOS_URL = '/api/partidos';
+const API_POLIDEPORTIVOS_URL = '/api/polideportivos';
 
 export async function registerUser(userData) {
   const response = await fetch(`${API_AUTH_URL}/register`, {
@@ -71,6 +72,59 @@ export async function crearPartido(partidoData) {
       ok: false,
       status: response.status,
       error: data.error || 'Error al crear el partido',
+    };
+  }
+
+  return {
+    ok: true,
+    status: response.status,
+    data,
+  };
+}
+
+export async function obtenerPolideportivos() {
+  const response = await fetch(`${API_POLIDEPORTIVOS_URL}`, {
+    method: 'GET',
+    headers: {
+      'Content-Type': 'application/json',
+    },
+    credentials: 'include',
+  });
+
+  const data = await response.json().catch(() => ({}));
+
+  if (!response.ok) {
+    return {
+      ok: false,
+      status: response.status,
+      error: data.error || 'Error al obtener los polideportivos',
+    };
+  }
+
+  return {
+    ok: true,
+    status: response.status,
+    data,
+  };
+}
+
+export async function registrarPolideportivo(polideportivoData) {
+  const response = await fetch(`${API_POLIDEPORTIVOS_URL}`, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+    },
+    credentials: 'include',
+    body: JSON.stringify(polideportivoData),
+  });
+
+  const data = await response.json().catch(() => ({}));
+
+  if (!response.ok) {
+    return {
+      ok: false,
+      status: response.status,
+      error: data.error || 'Error al registrar el polideportivo',
     };
   }
 

@@ -4,6 +4,7 @@ import mongoose from 'mongoose';
 import app from '../../src/app.js';
 import User from '../../src/models/User.js';
 import Partido from '../../src/models/Partido.js';
+import Polideportivo from '../../src/models/Polideportivo.js';
 
 const BASE_URI = 'mongodb://127.0.0.1:27017/cata_test_partidos';
 
@@ -17,6 +18,9 @@ const usuarioPayload = {
   disponibilidadPortero: 'no',
   acceptedTerms: true,
 };
+
+let polideportivoId;
+let polideportivoNoDisponibleId;
 
 const partidoPayload = {
   título: 'Partido de prueba',
@@ -40,6 +44,25 @@ afterAll(async () => {
 beforeEach(async () => {
   await User.deleteMany({});
   await Partido.deleteMany({});
+  await Polideportivo.deleteMany({});
+
+  const polideportivo = await Polideportivo.create({
+    nombre: 'polideportivo disponible',
+    direccion: 'Calle Mayor, 1',
+    ciudad: 'Cádiz',
+    disponible: true,
+  });
+  polideportivoId = polideportivo._id;
+
+  const noDisponible = await Polideportivo.create({
+    nombre: 'polideportivo no disponible',
+    direccion: 'Calle Secundaria, 2',
+    ciudad: 'Sevilla',
+    disponible: false,
+  });
+  polideportivoNoDisponibleId = noDisponible._id;
+
+  partidoPayload.polideportivo = polideportivoId;
 
   await request(app).post('/api/auth/register').send(usuarioPayload);
 
@@ -134,6 +157,55 @@ describe('POST /api/partidos', () => {
       .post('/api/partidos')
       .set('Cookie', cookie)
       .send({ ...partidoPayload, maximoJugadores: 0 })
+      .expect(400);
+
+    expect(res.body.error).toBeDefined();
+  });
+
+  it('crea un partido con polideportivo y devuelve sus datos básicos poblados', async () => {
+    const res = await request(app)
+      .post('/api/partidos')
+      .set('Cookie', cookie)
+      .send(partidoPayload)
+      .expect(201);
+
+    expect(res.body.partido.polideportivo).toBeDefined();
+    expect(res.body.partido.polideportivo.nombre).toBe('polideportivo disponible');
+    expect(res.body.partido.polideportivo.direccion).toBe('Calle Mayor, 1');
+    expect(res.body.partido.polideportivo.ciudad).toBe('Cádiz');
+
+    const creado = await Partido.findById(res.body.partido.id).populate(
+      'polideportivo',
+    );
+    expect(creado.polideportivo._id.toString()).toBe(polideportivoId.toString());
+  });
+
+  it('rechaza partido con polideportivo inexistente con 400', async () => {
+    const idInexistente = new mongoose.Types.ObjectId();
+    const res = await request(app)
+      .post('/api/partidos')
+      .set('Cookie', cookie)
+      .send({ ...partidoPayload, polideportivo: idInexistente })
+      .expect(400);
+
+    expect(res.body.error).toBeDefined();
+  });
+
+  it('rechaza partido con polideportivo no disponible con 400', async () => {
+    const res = await request(app)
+      .post('/api/partidos')
+      .set('Cookie', cookie)
+      .send({ ...partidoPayload, polideportivo: polideportivoNoDisponibleId })
+      .expect(400);
+
+    expect(res.body.error).toBeDefined();
+  });
+
+  it('rechaza partido con polideportivo que no es un ObjectId válido con 400', async () => {
+    const res = await request(app)
+      .post('/api/partidos')
+      .set('Cookie', cookie)
+      .send({ ...partidoPayload, polideportivo: 'no-es-un-id-valido' })
       .expect(400);
 
     expect(res.body.error).toBeDefined();

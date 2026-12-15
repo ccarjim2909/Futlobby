@@ -1,4 +1,5 @@
 import Partido from '../models/Partido.js';
+import Polideportivo from '../models/Polideportivo.js';
 
 const CAMPOS_PERMITIDOS = [
   'título',
@@ -7,6 +8,7 @@ const CAMPOS_PERMITIDOS = [
   'modalidad',
   'precio',
   'maximoJugadores',
+  'polideportivo',
 ];
 
 export async function crearPartido(req, res, next) {
@@ -19,6 +21,18 @@ export async function crearPartido(req, res, next) {
 
   datosPartido.organizador = req.user.id;
 
+  const polideportivo = await Polideportivo.findById(datosPartido.polideportivo);
+  if (!polideportivo) {
+    const error = new Error('El polideportivo seleccionado no existe');
+    error.status = 400;
+    return next(error);
+  }
+  if (!polideportivo.disponible) {
+    const error = new Error('El polideportivo seleccionado no está disponible');
+    error.status = 400;
+    return next(error);
+  }
+
   const partido = new Partido(datosPartido);
   try {
     await partido.save();
@@ -29,6 +43,8 @@ export async function crearPartido(req, res, next) {
     }
     return next(error);
   }
+
+  await partido.populate('polideportivo', 'nombre direccion ciudad');
 
   return res.status(201).json({
     message: 'Partido creado correctamente',
@@ -41,6 +57,46 @@ export async function crearPartido(req, res, next) {
       precio: partido.precio,
       maximoJugadores: partido.maximoJugadores,
       organizador: partido.organizador,
+      polideportivo: partido.polideportivo,
     },
   });
+}
+
+export async function obtenerPartido(req, res, next) {
+  const { id } = req.params;
+
+  if (!/^[0-9a-fA-F]{24}$/.test(id)) {
+    const error = new Error('El identificador del partido no es válido');
+    error.status = 400;
+    return next(error);
+  }
+
+  try {
+    const partido = await Partido.findById(id).populate(
+      'polideportivo',
+      'nombre direccion ciudad',
+    );
+    if (!partido) {
+      const error = new Error('Partido no encontrado');
+      error.status = 404;
+      return next(error);
+    }
+
+    return res.status(200).json({
+      message: 'Partido encontrado',
+      partido: {
+        id: partido._id,
+        título: partido.título,
+        fecha: partido.fecha,
+        hora: partido.hora,
+        modalidad: partido.modalidad,
+        precio: partido.precio,
+        maximoJugadores: partido.maximoJugadores,
+        organizador: partido.organizador,
+        polideportivo: partido.polideportivo,
+      },
+    });
+  } catch (error) {
+    return next(error);
+  }
 }
