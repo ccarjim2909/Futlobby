@@ -44,3 +44,26 @@ export async function crearPartido(req, res, next) {
     },
   });
 }
+
+export async function listarPartidos(req, res, next) {
+  try {
+    const partidos = await Partido.find({ organizador: req.user.id })
+      .populate('organizador', 'name email')
+      .sort({ fecha: 1, hora: 1 });
+
+    return res.status(200).json({
+      partidos: partidos.map((p) => ({
+        id: p._id,
+        título: p.título,
+        fecha: p.fecha,
+        hora: p.hora,
+        modalidad: p.modalidad,
+        precio: p.precio,
+        maximoJugadores: p.maximoJugadores,
+        organizador: p.organizador,
+      })),
+    });
+  } catch (error) {
+    return next(error);
+  }
+}
