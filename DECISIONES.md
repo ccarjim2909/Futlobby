@@ -79,6 +79,24 @@
   usuarios cuando no hay polideportivos disponibles. Se asume que los usuarios escribirán bien el
   nombre; la normalización evita duplicados por mayúsculas/minúsculas.
 
+## 2026-12-15 · #130 Implementación (Sprint 3)
+
+- Modelo `Polideportivo` (`server/src/models/Polideportivo.js`): `nombre` (trim, único, normalizado
+  a minúsculas en `pre('save')`), `direccion`, `ciudad`, `disponible` (Boolean, default `true`).
+- Rutas protegidas con `authenticate`: `POST /api/polideportivos` (crear) y `GET /api/polideportivos`
+  (listar solo `{ disponible: true }`). Duplicado por nombre normalizado responde 409 con el mensaje
+  exacto «Ya existe este polideportivo».
+- Campo `polideportivo` (`ObjectId` ref `Polideportivo`, `required: true`) en el esquema de `Partido`.
+  Al crear un partido, el servidor comprueba con `Polideportivo.findById()` que exista y que
+  `disponible === true` (400 si no existe o no está disponible). La respuesta 201 incluye
+  `.populate('polideportivo', 'nombre direccion ciudad')`.
+- Endpoint `GET /api/partidos/:id` (autenticado) que devuelve el partido con el polideportivo
+  poblado (`nombre`, `direccion`, `ciudad`).
+- Frontend `CrearPartido.jsx` conectado a la API real: carga polideportivos al montar, registra uno
+  nuevo vía `POST /api/polideportivos`, envía la referencia `ObjectId` al crear el partido y muestra
+  los errores del backend (incluido «Ya existe este polideportivo»). El subformulario de nuevo
+  polideportivo no está anidado dentro del `<form>` principal.
+
 ## 2026-12-13 · Alcance del MVP
 
 - Por ahora quedan fuera del MVP la reserva de pistas dentro de la aplicación y el *matchmaking*
@@ -108,3 +126,42 @@
 - El calendario válido es el de la wiki: 9 sprints, del 27/11 al 11/2, y defensa final el 12/2.
   La planificación anterior de 6 sprints del presupuesto queda sustituida; sus costes en euros
   quedan pendientes de recalcular.
+
+## 2026-12-15 · #131 Protección CSRF (Sprint 3)
+
+- Dependencia nueva del servidor: `csrf-csrf` (patrón double-submit cookie). Se declara en `server/package.json` y se instala.
+- Middleware `server/src/middlewares/csrf.js`: usa `doubleCsrf({...})` de `csrf-csrf` con `getSecret` derivado de `JWT_SECRET`, `getSessionIdentifier` desde la cookie `sid`, cookie `csrf` con `SameSite=Strict` y `httpOnly`, y lectura del token por cabecera `X-CSRF-Token`.
+- `server/src/app.js`: `GET /api/csrf-token` expone el token y queda exenta del middleware; `doubleCsrfProtection` se aplica después, protegiendo solo métodos mutantes (POST/PUT/PATCH/DELETE).
+- `asegurarSid` garantiza la cookie `sid` antes de la validación CSRF.
+- Cliente `client/src/api.js`: no se modificó en este trozo (las peticiones del navegador aún no envían el token; se deja para una funcionalidad posterior).
+- Tests del servidor: se añade `server/tests/helpers/csrf.js` que obtiene el token vía `GET /api/csrf-token` y lo reenvía con las cookies en cada petición mutante, manteniendo la protección real (sin token → 403).
+- Ajustes preexistentes revelados al activar CSRF: `validatePartido.js` y `partido.controller.js` usan `título` (con acento) de forma consistente con el modelo; `listarPartidos.test.js` crea un `Polideportivo` con nombre único para evitar `duplicate key`.
+
+## 2026-12-15 · Consulta de partidos creados por el organizador (Sprint 3)
+
+- Endpoint: GET /api/partidos (consulta) y POST /api/partidos (creación, ya existente).
+- Arquitectura backend: ruta (partido.js) → controlador (partido.controller.js) → modelo (Partido.js).
+- Autenticación: reutiliza middleware authenticate (cookie JWT); filtra por organizador = req.user.id;
+  populate('organizador', 'name email'); ordena por fecha y hora ascendente (más próxima primero).
+- Respuesta exitosa: 200 con { partidos: [...] }; cada partido incluye id, título, fecha, hora,
+  modalidad, precio, maximoJugadores y organizador. El precio se formatea a 2 decimales para mostrar
+  correctamente euros.
+- Errores: 401 si la sesión no es válida o caducada; 500 gestionado por errorHandler.
+- Frontend: client/src/api.js con obtenerMisPartidos() (fetch con credentials: 'include');
+  componente client/src/PartidosCreados.jsx con estados de carga, vacío y error; integrado en App.jsx
+  con <PrivateRoute> y botón "Mis partidos".
+- Pruebas: server/tests/partidos/listarPartidos.test.js (3 pruebas) y
+  client/src/PartidosCreados.test.jsx (5 pruebas).
+
+## 2026-12-15 · #131 Protección CSRF — falso positivo de CodeQL
+
+- Alerta: CodeQL `js/missing-token-validation` en `server/src/app.js:20` (`cookieParser()`).
+- Estado: falso positivo, acordado por el equipo y reportado como tal.
+- Justificación: la protección CSRF está implementada de forma real y verificable con `csrf-csrf`
+  (patrón double-submit cookie) en `server/src/middlewares/csrf.js` y aplicada en
+  `server/src/app.js:45` mediante `doubleCsrfProtection`, tras `asegurarSid` (app.js:41). El endpoint
+  `GET /api/csrf-token` (app.js:42-44) expone el token y queda exento de la protección al ser GET.
+- Motivo de la alerta: el análisis estático de CodeQL no rastrea la validación del token CSRF a través
+  del límite de módulo (`csrf.js`), por lo que no vincula `cookieParser()` con `doubleCsrfProtection`.
+- Decisión del equipo: no se modifica el código. La protección se comprueba con tests
+  (`server/tests/helpers/csrf.js`: sin token → 403) y con `npm test` / `npm run lint` limpios.

@@ -9,14 +9,45 @@ import { CrearPartido } from './CrearPartido.jsx';
 
 const originalFetch = globalThis.fetch;
 
-beforeEach(() => {
-  globalThis.fetch = originalFetch;
-  vi.restoreAllMocks();
-});
+const POLIDEPORTIVOS_VACIOS = {
+  ok: true,
+  status: 200,
+  json: async () => ({
+    message: 'Polideportivos disponibles',
+    polideportivos: [],
+  }),
+};
 
-afterEach(() => {
-  globalThis.fetch = originalFetch;
-});
+const POLIDEPORTIVOS_LIST = {
+  ok: true,
+  status: 200,
+  json: async () => ({
+    message: 'Polideportivos disponibles',
+    polideportivos: [
+      { id: 'pol-1', nombre: 'polideportivo municipal', direccion: 'Calle Mayor, 1', ciudad: 'Cádiz' },
+    ],
+  }),
+};
+
+const POLIDEPORTIVO_CREADO = {
+  ok: true,
+  status: 201,
+  json: async () => ({
+    message: 'Polideportivo registrado correctamente',
+    polideportivo: {
+      id: 'pol-nuevo',
+      nombre: 'polideportivo nuevo',
+      direccion: 'Calle Nueva, 2',
+      ciudad: 'Sevilla',
+    },
+  }),
+};
+
+const DUPLICADO_ERROR = {
+  ok: false,
+  status: 409,
+  json: async () => ({ error: 'Ya existe este polideportivo' }),
+};
 
 const SUCCESS_RESPONSE = {
   ok: true,
@@ -54,6 +85,31 @@ const fillValidForm = () => {
   });
 };
 
+const mockFetch = (responsesByUrl) => {
+  globalThis.fetch = vi.fn(async (url) => {
+    const response = responsesByUrl[url];
+    if (!response) {
+      return {
+        ok: false,
+        status: 404,
+        json: async () => ({ error: 'Not found' }),
+      };
+    }
+    return response;
+  });
+};
+
+beforeEach(() => {
+  globalThis.fetch = originalFetch;
+  vi.restoreAllMocks();
+  // Por defecto, el usoEffect de cargar polideportivos obtiene una lista vacía
+  mockFetch({ '/api/polideportivos': POLIDEPORTIVOS_VACIOS });
+});
+
+afterEach(() => {
+  globalThis.fetch = originalFetch;
+});
+
 describe('CrearPartido', () => {
   it('renderiza el formulario de creación de partido con sus campos y botón', () => {
     render(<CrearPartido />);
@@ -68,14 +124,15 @@ describe('CrearPartido', () => {
     expect(screen.getByRole('button', { name: /crear partido/i })).toBeInTheDocument();
   });
 
-  it('muestra errores de validación cuando los campos están vacíos y no llama al backend', async () => {
-    const fetchMock = vi.fn();
-    globalThis.fetch = fetchMock;
-
+  it('muestra errores de validación cuando los campos están vacíos y no llama al backend para crear partido', async () => {
     render(<CrearPartido />);
     fireEvent.click(screen.getByRole('button', { name: /crear partido/i }));
 
-    expect(fetchMock).not.toHaveBeenCalled();
+    // Solo se llamó a fetch para cargar polideportivos (GET /api/polideportivos)
+    const partidoCalls = globalThis.fetch.mock.calls.filter(
+      (call) => call[0] === '/api/partidos'
+    );
+    expect(partidoCalls).toHaveLength(0);
     expect(screen.getByText(/el título es obligatorio/i)).toBeInTheDocument();
     expect(screen.getByText(/la fecha es obligatoria/i)).toBeInTheDocument();
     expect(screen.getByText(/la hora es obligatoria/i)).toBeInTheDocument();
@@ -92,10 +149,7 @@ describe('CrearPartido', () => {
     ).toBeInTheDocument();
   });
 
-  it('muestra error de modalidad inválida y no llama al backend', async () => {
-    const fetchMock = vi.fn();
-    globalThis.fetch = fetchMock;
-
+  it('muestra error de modalidad inválida y no llama al backend para crear partido', async () => {
     render(<CrearPartido />);
     fillValidForm();
     fireEvent.change(screen.getByLabelText(/modalidad/i), {
@@ -103,16 +157,16 @@ describe('CrearPartido', () => {
     });
     fireEvent.click(screen.getByRole('button', { name: /crear partido/i }));
 
-    expect(fetchMock).not.toHaveBeenCalled();
+    const partidoCalls = globalThis.fetch.mock.calls.filter(
+      (call) => call[0] === '/api/partidos'
+    );
+    expect(partidoCalls).toHaveLength(0);
     expect(
       screen.getByText(/selecciona una modalidad: f5, f7 o f11/i)
     ).toBeInTheDocument();
   });
 
-  it('muestra error de precio menor o igual a 0 y no llama al backend', async () => {
-    const fetchMock = vi.fn();
-    globalThis.fetch = fetchMock;
-
+  it('muestra error de precio menor o igual a 0 y no llama al backend para crear partido', async () => {
     render(<CrearPartido />);
     fillValidForm();
     fireEvent.change(screen.getByLabelText(/precio \(€\)/i), {
@@ -120,16 +174,16 @@ describe('CrearPartido', () => {
     });
     fireEvent.click(screen.getByRole('button', { name: /crear partido/i }));
 
-    expect(fetchMock).not.toHaveBeenCalled();
+    const partidoCalls = globalThis.fetch.mock.calls.filter(
+      (call) => call[0] === '/api/partidos'
+    );
+    expect(partidoCalls).toHaveLength(0);
     expect(
       screen.getByText(/el precio debe ser un número mayor que 0/i)
     ).toBeInTheDocument();
   });
 
-  it('muestra error de máximo de jugadores menor o igual a 0 y no llama al backend', async () => {
-    const fetchMock = vi.fn();
-    globalThis.fetch = fetchMock;
-
+  it('muestra error de máximo de jugadores menor o igual a 0 y no llama al backend para crear partido', async () => {
     render(<CrearPartido />);
     fillValidForm();
     fireEvent.change(screen.getByLabelText(/número máximo de jugadores/i), {
@@ -137,7 +191,10 @@ describe('CrearPartido', () => {
     });
     fireEvent.click(screen.getByRole('button', { name: /crear partido/i }));
 
-    expect(fetchMock).not.toHaveBeenCalled();
+    const partidoCalls = globalThis.fetch.mock.calls.filter(
+      (call) => call[0] === '/api/partidos'
+    );
+    expect(partidoCalls).toHaveLength(0);
     expect(
       screen.getByText(
         /el número máximo de jugadores debe ser un entero mayor que 0/i
@@ -146,7 +203,10 @@ describe('CrearPartido', () => {
   });
 
   it('muestra confirmación de éxito cuando el backend responde 201', async () => {
-    globalThis.fetch = vi.fn(() => Promise.resolve(SUCCESS_RESPONSE));
+    mockFetch({
+      '/api/polideportivos': POLIDEPORTIVOS_VACIOS,
+      '/api/partidos': SUCCESS_RESPONSE,
+    });
 
     render(<CrearPartido />);
     fillValidForm();
@@ -158,7 +218,10 @@ describe('CrearPartido', () => {
   });
 
   it('muestra el mensaje del backend cuando falla la validación (400)', async () => {
-    globalThis.fetch = vi.fn(() => Promise.resolve(ERROR_RESPONSE));
+    mockFetch({
+      '/api/polideportivos': POLIDEPORTIVOS_VACIOS,
+      '/api/partidos': ERROR_RESPONSE,
+    });
 
     render(<CrearPartido />);
     fillValidForm();
@@ -168,9 +231,15 @@ describe('CrearPartido', () => {
   });
 
   it('muestra mensaje genérico cuando falla la red', async () => {
-    globalThis.fetch = vi.fn(() =>
-      Promise.reject(new TypeError('Failed to fetch'))
-    );
+    globalThis.fetch = vi.fn(async (url) => {
+      if (url === '/api/polideportivos') {
+        return POLIDEPORTIVOS_VACIOS;
+      }
+      if (url === '/api/partidos') {
+        return Promise.reject(new TypeError('Failed to fetch'));
+      }
+      return { ok: false, status: 404, json: async () => ({ error: 'Not found' }) };
+    });
 
     render(<CrearPartido />);
     fillValidForm();
@@ -181,22 +250,73 @@ describe('CrearPartido', () => {
     );
   });
 
-  it('el desplegable de polideportivo está vacío al iniciar', () => {
+  it('carga los polideportivos disponibles al montar el formulario', async () => {
+    mockFetch({ '/api/polideportivos': POLIDEPORTIVOS_LIST });
+
     render(<CrearPartido />);
-    expect(
-      screen.getByLabelText(/polideportivo/i)
-    ).toBeInTheDocument();
-    expect(
-      screen.getByText(/seleccionar polideportivo…/i)
-    ).toBeInTheDocument();
+
+    await waitFor(() =>
+      expect(screen.getByText(/polideportivo municipal \(cádiz\)/i)).toBeInTheDocument()
+    );
   });
 
-  it('añadir polideportivo rellena el desplegable', async () => {
+  it('registra un polideportivo nuevo vía API y lo añade al desplegable', async () => {
+    // Interceptamos POST a /api/polideportivos por separado
+    globalThis.fetch = vi.fn(async (url, options) => {
+      if (url === '/api/polideportivos' && options && options.method === 'POST') {
+        return POLIDEPORTIVO_CREADO;
+      }
+      if (url === '/api/polideportivos') {
+        return POLIDEPORTIVOS_LIST;
+      }
+      return { ok: false, status: 404, json: async () => ({ error: 'Not found' }) };
+    });
+
     render(<CrearPartido />);
+
+    await waitFor(() =>
+      expect(screen.getByText(/polideportivo municipal \(cádiz\)/i)).toBeInTheDocument()
+    );
+
     fireEvent.click(screen.getByRole('button', { name: /añadir polideportivo/i }));
 
     fireEvent.change(screen.getByLabelText(/nombre/i), {
-      target: { value: 'Polideportivo Municipal' },
+      target: { value: 'Polideportivo Nuevo' },
+    });
+    fireEvent.change(screen.getByLabelText(/dirección/i), {
+      target: { value: 'Calle Nueva, 2' },
+    });
+    fireEvent.change(screen.getByLabelText(/ciudad/i), {
+      target: { value: 'Sevilla' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: /guardar polideportivo/i }));
+
+    await waitFor(() =>
+      expect(screen.getByText(/polideportivo nuevo \(sevilla\)/i)).toBeInTheDocument()
+    );
+  });
+
+  it('muestra el mensaje de duplicado exactamente cuando ya existe un polideportivo con el mismo nombre', async () => {
+    globalThis.fetch = vi.fn(async (url, options) => {
+      if (url === '/api/polideportivos' && options && options.method === 'GET') {
+        return POLIDEPORTIVOS_LIST;
+      }
+      if (url === '/api/polideportivos' && options && options.method === 'POST') {
+        return DUPLICADO_ERROR;
+      }
+      return { ok: false, status: 404, json: async () => ({ error: 'Not found' }) };
+    });
+
+    render(<CrearPartido />);
+
+    await waitFor(() =>
+      expect(screen.getByText(/polideportivo municipal \(cádiz\)/i)).toBeInTheDocument()
+    );
+
+    fireEvent.click(screen.getByRole('button', { name: /añadir polideportivo/i }));
+
+    fireEvent.change(screen.getByLabelText(/nombre/i), {
+      target: { value: 'POLIDEPOLIDE MUNICIPAL' },
     });
     fireEvent.change(screen.getByLabelText(/dirección/i), {
       target: { value: 'Calle Mayor, 1' },
@@ -207,9 +327,42 @@ describe('CrearPartido', () => {
     fireEvent.click(screen.getByRole('button', { name: /guardar polideportivo/i }));
 
     await waitFor(() =>
-      expect(
-        screen.getByText(/polideportivo municipal \(cádiz\)/i)
-      ).toBeInTheDocument()
+      expect(screen.getByText(/ya existe este polideportivo/i)).toBeInTheDocument()
     );
+  });
+
+  it('envía el polideportivo seleccionado al crear el partido', async () => {
+    globalThis.fetch = vi.fn(async (url, options) => {
+      if (url === '/api/polideportivos' && options && options.method === 'GET') {
+        return POLIDEPORTIVOS_LIST;
+      }
+      if (url === '/api/partidos' && options && options.method === 'POST') {
+        return SUCCESS_RESPONSE;
+      }
+      return { ok: false, status: 404, json: async () => ({ error: 'Not found' }) };
+    });
+
+    render(<CrearPartido />);
+
+    await waitFor(() =>
+      expect(screen.getByText(/polideportivo municipal \(cádiz\)/i)).toBeInTheDocument()
+    );
+
+    fillValidForm();
+    fireEvent.change(screen.getByLabelText(/polideportivo/i), {
+      target: { value: 'pol-1' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: /crear partido/i }));
+
+    await waitFor(() =>
+      expect(screen.getByText(/partido creado/i)).toBeInTheDocument()
+    );
+
+    const partidoCall = globalThis.fetch.mock.calls.find(
+      (call) => call[0] === '/api/partidos'
+    );
+    expect(partidoCall).toBeDefined();
+    const body = JSON.parse(partidoCall[1].body);
+    expect(body.polideportivo).toBe('pol-1');
   });
 });

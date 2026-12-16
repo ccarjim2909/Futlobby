@@ -2,12 +2,18 @@ const horaRegex = /^([0-1]?[0-9]|2[0-3]):[0-5][0-9]$/;
 const modalidadesValidas = ['F5', 'F7', 'F11'];
 
 export function validatePartido(req, res, next) {
-  const { título, fecha, hora, modalidad, precio, maximoJugadores } = req.body;
+  const { título, fecha, hora, modalidad, precio, maximoJugadores, polideportivo } = req.body;
 
-  const requiredFields = { título, fecha, hora, modalidad, precio, maximoJugadores };
+  const requiredFields = { título, fecha, hora, modalidad, precio, maximoJugadores, polideportivo };
   const missing = Object.entries(requiredFields).find(([, value]) => value === undefined || value === null || value === '');
   if (missing) {
     const error = new Error(`El campo ${missing[0]} es obligatorio`);
+    error.status = 400;
+    return next(error);
+  }
+
+  if (typeof polideportivo !== 'string' || !/^[0-9a-fA-F]{24}$/.test(polideportivo)) {
+    const error = new Error('El polideportivo debe ser un identificador válido');
     error.status = 400;
     return next(error);
   }

@@ -3,6 +3,7 @@ import request from 'supertest';
 import mongoose from 'mongoose';
 import app from '../../src/app.js';
 import User from '../../src/models/User.js';
+import { csrfRequest } from '../helpers/csrf.js';
 
 const BASE_URI = 'mongodb://127.0.0.1:27017/cata_test_me';
 
@@ -37,13 +38,11 @@ describe('GET /api/auth/me (ruta privada)', () => {
   });
 
   it('devuelve los datos del usuario autenticado con sesión válida', async () => {
-    const res = await request(app)
-      .post('/api/auth/login')
-      .send({
-        email: registerPayload.email,
-        password: registerPayload.password,
-      })
-      .expect(200);
+    const res = await csrfRequest(app, 'post', '/api/auth/login', {
+      email: registerPayload.email,
+      password: registerPayload.password,
+    });
+    expect(res.status).toBe(200);
 
     const cookie = res.headers['set-cookie'][0];
 

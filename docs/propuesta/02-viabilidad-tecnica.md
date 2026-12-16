@@ -100,15 +100,16 @@ Para hacer realidad nuestra plataforma de organización de partidos de fútbol a
 | Campo | Tipo | Requerido | Notas / Restricciones |
 | :--- | :--- | :--- | :--- |
 | `_id` | ObjectId | Sí | Identificador único genérico |
+| `titulo` | String | Sí | Título del partido |
 | `organizador_id` | ObjectId | Sí | Referencia (`ref`) a `usuarios` |
 | `pista_id` | ObjectId | Sí | Referencia (`ref`) a `pistas` |
 | `ciudad` | String | Sí | Desnormalizado o derivado de la pista para búsquedas rápidas |
 | `modo` | String | Sí | Valores: `'F5'`, `'F7'`, `'F11'` |
 | `nivel` | String | Sí | Nivel requerido para el partido |
 | `hora` | Date | Sí | Fecha y hora de inicio |
-| `precioTotal` | Number | Sí | — |
+| `precioTotal` | Number | Sí | Precio total del campo en euros; se muestra con 2 decimales |
 | `precioPorJugador` | Number | Sí | — |
-| `maximoJugadores` | Number | Sí | — |
+| `maximoJugadores` | Number | Sí | Número máximo de jugadores (plazas) |
 | `esPrivado` | Boolean | Sí | — |
 | `codigoInvitacion` | String | No | Código único generado si `esPrivado` es `true` |
 | `aprobacionManual` | Boolean | Sí | — |
@@ -124,7 +125,8 @@ Para hacer realidad nuestra plataforma de organización de partidos de fútbol a
 | `jugadoresConfirmados.$.equipoAsignado` | String | No | Valores: `'Equipo A'`, `'Equipo B'`, `'Sin asignar'` |
 | `jugadoresConfirmados.$.fechaInscripcion` | Date | Sí | Fecha en la que se unió el jugador |
 | `estado` | String | No | Valores: `'abierta'`, `'completa'`, `'cancelada'` (Por defecto: `'abierta'`) |
-
+| `createdAt` | Date | No | Fecha de creación (timestamps de Mongoose) |
+| `updatedAt` | Date | No | Fecha de última actualización (timestamps de Mongoose) |
 
 ### Infraestructura
 | Parte | Dónde se despliega | Condiciones del plan gratuito |
