@@ -20,7 +20,7 @@
     "express-rate-limit": "^8.7.5",
     "helmet": "^9.0.0",
     "jsonwebtoken": "^9.0.3",
-    "mongoose": "^9.13.4"
+    "mongoose": "^9.13.6"
   },
   "devDependencies": {
     "eslint": "^10.16.0",
