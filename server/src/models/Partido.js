@@ -32,6 +32,18 @@ const partidoSchema = new mongoose.Schema(
       required: true,
       min: 1,
     },
+    estado: {
+      type: String,
+      required: true,
+      enum: ['abierta', 'completa', 'cancelada'],
+      default: 'abierta',
+    },
+    plazasOcupadas: {
+      type: Number,
+      required: true,
+      min: 0,
+      default: 0,
+    },
     organizador: {
       type: mongoose.Schema.Types.ObjectId,
       ref: 'User',

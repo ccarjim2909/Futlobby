@@ -5,6 +5,7 @@ import { Login } from './Login.jsx';
 import { CrearPartido } from './CrearPartido.jsx';
 import { PartidosCreados } from './PartidosCreados.jsx';
 import { PartidosPublicos } from './PartidosPublicos.jsx';
+import { PartidoDetalle } from './PartidoDetalle.jsx';
 import { PrivateRoute } from './components/PrivateRoute.jsx';
 import { logoutUser } from './api.js';
 
@@ -12,10 +13,12 @@ export default function App() {
   const [status, setStatus] = useState('idle');
   const [view, setView] = useState('home');
   const [user, setUser] = useState(null);
+  const [partidoIdSeleccionado, setPartidoIdSeleccionado] = useState(null);
 
   const handleIrAMisPartidos = () => setView('misPartidos');
   const handleIrACrearPartido = () => setView('crearPartido');
   const handleIrAPartidosPublicos = () => setView('partidosPublicos');
+  const handleSeleccionarPartido = (id) => setPartidoIdSeleccionado(id);
   const handleRedirigirLogin = () => {
     setUser(null);
     setView('login');
@@ -164,7 +167,24 @@ export default function App() {
             >
               ← Volver al inicio
             </button>
-            <PartidosPublicos onBack={handleBackToHome} />
+            <PartidosPublicos
+              onBack={handleBackToHome}
+              onSelectPartido={handleSeleccionarPartido}
+            />
+          </section>
+        ) : view === 'partidoDetalle' ? (
+          <section className="section">
+            <button
+              type="button"
+              onClick={() => setPartidoIdSeleccionado(null)}
+              className="back-button"
+            >
+              ← Volver al listado
+            </button>
+            <PartidoDetalle
+              partidoId={partidoIdSeleccionado}
+              onBack={() => setPartidoIdSeleccionado(null)}
+            />
           </section>
         ) : (
           <section className="section hero">

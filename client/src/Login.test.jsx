@@ -30,6 +30,12 @@ const INVALID_CREDENTIALS_RESPONSE = {
   json: async () => ({ error: 'Credenciales incorrectas' }),
 };
 
+const CSRF_TOKEN_RESPONSE = {
+  ok: true,
+  status: 200,
+  json: async () => ({ token: 'csrf-token-test' }),
+};
+
 const fillValidForm = () => {
   fireEvent.change(screen.getByLabelText(/correo electrónico/i), {
     target: { value: 'juan@example.com' },
@@ -82,7 +88,15 @@ describe('Login', () => {
 
   it('llama al onSuccess y limpia el formulario cuando el backend responde 200', async () => {
     const onSuccess = vi.fn();
-    globalThis.fetch = vi.fn(() => Promise.resolve(SUCCESS_RESPONSE));
+    globalThis.fetch = vi.fn(async (url) => {
+      if (url === '/api/csrf-token') {
+        return CSRF_TOKEN_RESPONSE;
+      }
+      if (url === '/api/auth/login') {
+        return SUCCESS_RESPONSE;
+      }
+      return { ok: false, status: 404, json: async () => ({ error: 'Not found' }) };
+    });
 
     render(<Login onSuccess={onSuccess} />);
     fillValidForm();
@@ -94,7 +108,15 @@ describe('Login', () => {
   });
 
   it('muestra el mensaje del backend cuando las credenciales son incorrectas (401)', async () => {
-    globalThis.fetch = vi.fn(() => Promise.resolve(INVALID_CREDENTIALS_RESPONSE));
+    globalThis.fetch = vi.fn(async (url) => {
+      if (url === '/api/csrf-token') {
+        return CSRF_TOKEN_RESPONSE;
+      }
+      if (url === '/api/auth/login') {
+        return INVALID_CREDENTIALS_RESPONSE;
+      }
+      return { ok: false, status: 404, json: async () => ({ error: 'Not found' }) };
+    });
 
     render(<Login />);
     fillValidForm();

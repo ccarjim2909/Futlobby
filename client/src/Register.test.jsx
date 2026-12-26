@@ -3,7 +3,6 @@ import {
   render,
   screen,
   fireEvent,
-  act,
   waitFor,
 } from '@testing-library/react';
 import { Register } from './Register.jsx';
@@ -29,6 +28,12 @@ const DUPLICATE_RESPONSE = {
   ok: false,
   status: 409,
   json: async () => ({ error: 'El correo electrónico ya está registrado' }),
+};
+
+const CSRF_TOKEN_RESPONSE = {
+  ok: true,
+  status: 200,
+  json: async () => ({ token: 'csrf-token-test' }),
 };
 
 const fillValidForm = () => {
@@ -139,12 +144,15 @@ describe('Register', () => {
   });
 
   it('deshabilita el botón mientras el envío está en curso y lo habilita al terminar', async () => {
-    let resolvePromise;
-    const fetchMock = vi.fn(() =>
-      new Promise((resolve) => {
-        resolvePromise = resolve;
-      })
-    );
+    const fetchMock = vi.fn(async (url) => {
+      if (url === '/api/csrf-token') {
+        return CSRF_TOKEN_RESPONSE;
+      }
+      if (url === '/api/auth/register') {
+        return SUCCESS_RESPONSE;
+      }
+      return { ok: false, status: 404, json: async () => ({ error: 'Not found' }) };
+    });
     globalThis.fetch = fetchMock;
 
     render(<Register />);
@@ -154,19 +162,21 @@ describe('Register', () => {
     fireEvent.click(button);
     expect(button).toBeDisabled();
 
-    await act(async () => {
-      resolvePromise(SUCCESS_RESPONSE);
-    });
-
-    // Tras el éxito, el formulario se reemplaza por la pantalla de confirmación,
-    // lo que implica que loading pasó a false y el envío terminó.
     await waitFor(() =>
       expect(screen.getByText(/registro completado/i)).toBeInTheDocument()
     );
   });
 
   it('muestra confirmación de éxito cuando el backend responde 201', async () => {
-    globalThis.fetch = vi.fn(() => Promise.resolve(SUCCESS_RESPONSE));
+    globalThis.fetch = vi.fn(async (url) => {
+      if (url === '/api/csrf-token') {
+        return CSRF_TOKEN_RESPONSE;
+      }
+      if (url === '/api/auth/register') {
+        return SUCCESS_RESPONSE;
+      }
+      return { ok: false, status: 404, json: async () => ({ error: 'Not found' }) };
+    });
 
     render(<Register />);
     fillValidForm();
@@ -177,7 +187,15 @@ describe('Register', () => {
   });
 
   it('muestra el mensaje del backend cuando el email está duplicado (409)', async () => {
-    globalThis.fetch = vi.fn(() => Promise.resolve(DUPLICATE_RESPONSE));
+    globalThis.fetch = vi.fn(async (url) => {
+      if (url === '/api/csrf-token') {
+        return CSRF_TOKEN_RESPONSE;
+      }
+      if (url === '/api/auth/register') {
+        return DUPLICATE_RESPONSE;
+      }
+      return { ok: false, status: 404, json: async () => ({ error: 'Not found' }) };
+    });
 
     render(<Register />);
     fillValidForm();

@@ -66,6 +66,8 @@ beforeEach(async () => {
 
   await Partido.create({
     ...partidoPayload,
+    estado: 'abierta',
+    plazasOcupadas: 0,
     organizador: usuarioId,
     polideportivo: polideportivo._id,
   });
@@ -73,6 +75,8 @@ beforeEach(async () => {
   await Partido.create({
     ...partidoPayload,
     título: 'Partido de otro organizador',
+    estado: 'abierta',
+    plazasOcupadas: 0,
     organizador: new mongoose.Types.ObjectId(),
     polideportivo: polideportivo._id,
   });
@@ -92,6 +96,8 @@ describe('GET /api/partidos/publicos', () => {
     expect(res.body.partidos[0].modalidad).toBe(partidoPayload.modalidad);
     expect(res.body.partidos[0].maximoJugadores).toBe(partidoPayload.maximoJugadores);
     expect(res.body.partidos[0].precio).toBe(partidoPayload.precio);
+    expect(res.body.partidos[0].estado).toBe('abierta');
+    expect(res.body.partidos[0].plazasOcupadas).toBe(0);
     expect(res.body.partidos[0].organizador).toBeDefined();
     expect(res.body.partidos[0].polideportivo).toBeDefined();
     expect(res.body.partidos[0].polideportivo.nombre).toBeDefined();

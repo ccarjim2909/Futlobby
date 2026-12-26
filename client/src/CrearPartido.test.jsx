@@ -64,6 +64,12 @@ const ERROR_RESPONSE = {
   json: async () => ({ error: 'El título es obligatorio' }),
 };
 
+const CSRF_TOKEN_RESPONSE = {
+  ok: true,
+  status: 200,
+  json: async () => ({ token: 'csrf-token-test' }),
+};
+
 const fillValidForm = () => {
   fireEvent.change(screen.getByLabelText(/título/i), {
     target: { value: 'Partido de prueba' },
@@ -205,6 +211,7 @@ describe('CrearPartido', () => {
   it('muestra confirmación de éxito cuando el backend responde 201', async () => {
     mockFetch({
       '/api/polideportivos': POLIDEPORTIVOS_VACIOS,
+      '/api/csrf-token': CSRF_TOKEN_RESPONSE,
       '/api/partidos': SUCCESS_RESPONSE,
     });
 
@@ -220,6 +227,7 @@ describe('CrearPartido', () => {
   it('muestra el mensaje del backend cuando falla la validación (400)', async () => {
     mockFetch({
       '/api/polideportivos': POLIDEPORTIVOS_VACIOS,
+      '/api/csrf-token': CSRF_TOKEN_RESPONSE,
       '/api/partidos': ERROR_RESPONSE,
     });
 
@@ -234,6 +242,9 @@ describe('CrearPartido', () => {
     globalThis.fetch = vi.fn(async (url) => {
       if (url === '/api/polideportivos') {
         return POLIDEPORTIVOS_VACIOS;
+      }
+      if (url === '/api/csrf-token') {
+        return CSRF_TOKEN_RESPONSE;
       }
       if (url === '/api/partidos') {
         return Promise.reject(new TypeError('Failed to fetch'));
@@ -263,6 +274,9 @@ describe('CrearPartido', () => {
   it('registra un polideportivo nuevo vía API y lo añade al desplegable', async () => {
     // Interceptamos POST a /api/polideportivos por separado
     globalThis.fetch = vi.fn(async (url, options) => {
+      if (url === '/api/csrf-token') {
+        return CSRF_TOKEN_RESPONSE;
+      }
       if (url === '/api/polideportivos' && options && options.method === 'POST') {
         return POLIDEPORTIVO_CREADO;
       }
@@ -298,6 +312,9 @@ describe('CrearPartido', () => {
 
   it('muestra el mensaje de duplicado exactamente cuando ya existe un polideportivo con el mismo nombre', async () => {
     globalThis.fetch = vi.fn(async (url, options) => {
+      if (url === '/api/csrf-token') {
+        return CSRF_TOKEN_RESPONSE;
+      }
       if (url === '/api/polideportivos' && options && options.method === 'GET') {
         return POLIDEPORTIVOS_LIST;
       }
@@ -333,6 +350,9 @@ describe('CrearPartido', () => {
 
   it('envía el polideportivo seleccionado al crear el partido', async () => {
     globalThis.fetch = vi.fn(async (url, options) => {
+      if (url === '/api/csrf-token') {
+        return CSRF_TOKEN_RESPONSE;
+      }
       if (url === '/api/polideportivos' && options && options.method === 'GET') {
         return POLIDEPORTIVOS_LIST;
       }

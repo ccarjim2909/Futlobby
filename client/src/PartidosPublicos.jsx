@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { obtenerPartidosPublicos } from './api.js';
 
-export function PartidosPublicos({ onBack }) {
+export function PartidosPublicos({ onBack, onSelectPartido }) {
   const [partidos, setPartidos] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
@@ -115,7 +115,18 @@ export function PartidosPublicos({ onBack }) {
         <h2>Partidos públicos</h2>
         <div className="partidos-lista">
           {partidos.map((p) => (
-            <div key={p.id} className="partido-card">
+            <div
+              key={p.id}
+              className="partido-card"
+              onClick={() => onSelectPartido && onSelectPartido(p.id)}
+              role="button"
+              tabIndex={0}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter' && onSelectPartido) {
+                  onSelectPartido(p.id);
+                }
+              }}
+            >
               <h3>{p.título}</h3>
               <p>
                 <strong>Fecha:</strong> {formatearFecha(p.fecha)}
