@@ -6,6 +6,7 @@ import {
   crearPartido,
   obtenerPartido,
   listarPartidos,
+  listarPartidosPublicos,
 } from '../controllers/partido.controller.js';
 
 const partidoLimiter = rateLimit({
@@ -19,6 +20,7 @@ const partidoLimiter = rateLimit({
 const router = Router();
 router.get('/partidos', partidoLimiter, authenticate, listarPartidos);
 router.post('/partidos', partidoLimiter, authenticate, validatePartido, crearPartido);
+router.get('/partidos/publicos', partidoLimiter, authenticate, listarPartidosPublicos);
 router.get('/partidos/:id', partidoLimiter, authenticate, obtenerPartido);
 
 export default router;

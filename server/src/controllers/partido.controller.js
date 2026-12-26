@@ -125,3 +125,28 @@ export async function listarPartidos(req, res, next) {
     return next(error);
   }
 }
+
+export async function listarPartidosPublicos(req, res, next) {
+  try {
+    const partidos = await Partido.find()
+      .populate('organizador', 'name email')
+      .populate('polideportivo', 'nombre direccion ciudad')
+      .sort({ fecha: 1, hora: 1 });
+
+    return res.status(200).json({
+      partidos: partidos.map((p) => ({
+        id: p._id,
+        título: p.título,
+        fecha: p.fecha,
+        hora: p.hora,
+        modalidad: p.modalidad,
+        precio: p.precio,
+        maximoJugadores: p.maximoJugadores,
+        organizador: p.organizador,
+        polideportivo: p.polideportivo,
+      })),
+    });
+  } catch (error) {
+    return next(error);
+  }
+}

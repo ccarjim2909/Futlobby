@@ -181,4 +181,27 @@ export async function obtenerMisPartidos() {
   };
 }
 
+export async function obtenerPartidosPublicos() {
+  const response = await fetch(`${API_PARTIDOS_URL}/publicos`, {
+    method: 'GET',
+    credentials: 'include',
+  });
+
+  const data = await response.json().catch(() => ({}));
+
+  if (!response.ok) {
+    return {
+      ok: false,
+      status: response.status,
+      error: data.error || 'Error al obtener los partidos públicos',
+    };
+  }
+
+  return {
+    ok: true,
+    status: response.status,
+    data,
+  };
+}
+
 export { API_AUTH_URL };

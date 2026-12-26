@@ -4,6 +4,7 @@ import { Register } from './Register.jsx';
 import { Login } from './Login.jsx';
 import { CrearPartido } from './CrearPartido.jsx';
 import { PartidosCreados } from './PartidosCreados.jsx';
+import { PartidosPublicos } from './PartidosPublicos.jsx';
 import { PrivateRoute } from './components/PrivateRoute.jsx';
 import { logoutUser } from './api.js';
 
@@ -14,6 +15,7 @@ export default function App() {
 
   const handleIrAMisPartidos = () => setView('misPartidos');
   const handleIrACrearPartido = () => setView('crearPartido');
+  const handleIrAPartidosPublicos = () => setView('partidosPublicos');
   const handleRedirigirLogin = () => {
     setUser(null);
     setView('login');
@@ -153,6 +155,17 @@ export default function App() {
               />
             </PrivateRoute>
           </section>
+        ) : view === 'partidosPublicos' ? (
+          <section className="section">
+            <button
+              type="button"
+              onClick={handleBackToHome}
+              className="back-button"
+            >
+              ← Volver al inicio
+            </button>
+            <PartidosPublicos onBack={handleBackToHome} />
+          </section>
         ) : (
           <section className="section hero">
             <h2>Bienvenido a Futlobby</h2>
@@ -187,6 +200,9 @@ export default function App() {
                 </button>
                 <button type="button" onClick={handleIrAMisPartidos}>
                   Mis partidos
+                </button>
+                <button type="button" onClick={handleIrAPartidosPublicos}>
+                  Partidos públicos
                 </button>
               </>
             )}

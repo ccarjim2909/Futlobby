@@ -165,3 +165,13 @@
   del límite de módulo (`csrf.js`), por lo que no vincula `cookieParser()` con `doubleCsrfProtection`.
 - Decisión del equipo: no se modifica el código. La protección se comprueba con tests
   (`server/tests/helpers/csrf.js`: sin token → 403) y con `npm test` / `npm run lint` limpios.
+
+## 2026-12-26 · Listado de partidos públicos (Sprint 4)
+
+- Endpoint: GET /api/partidos/publicos (autenticado con cookie JWT, reutiliza middleware authenticate).
+- Arquitectura backend: ruta (partido.js) → controlador (partido.controller.js → listarPartidosPublicos) → modelo (Partido.js).
+- Sin filtro por organizador: devuelve todos los partidos creados, ordenados por fecha y hora ascendente (más próxima primero).
+- Cada partido incluye: id, título, fecha, hora, modalidad, precio, maximoJugadores, organizador (populado name email) y polideportivo (populado nombre direccion ciudad).
+- No se añade el campo estado ni colección de inscripción en este MVP; "disponibles" = todos los partidos creados. El filtrado de partidos queda pendiente para otro compañero más tarde.
+- Frontend: client/src/api.js con obtenerPartidosPublicos(); componente client/src/PartidosPublicos.jsx con estados de carga, vacío, error y reintento; integrado en App.jsx.
+- Pruebas: server/tests/partidos/listarPartidosPublicos.test.js y client/src/PartidosPublicos.test.jsx.
