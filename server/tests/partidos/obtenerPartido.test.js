@@ -81,6 +81,8 @@ describe('GET /api/partidos/:id', () => {
     expect(res.body.partido.polideportivo.nombre).toBe('polideportivo prueba');
     expect(res.body.partido.polideportivo.direccion).toBe('Calle Mayor, 1');
     expect(res.body.partido.polideportivo.ciudad).toBe('Cádiz');
+    expect(res.body.partido.estado).toBe('abierta');
+    expect(res.body.partido.plazasOcupadas).toBe(0);
   });
 
   it('devuelve 404 cuando el partido no existe', async () => {

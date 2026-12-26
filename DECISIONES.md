@@ -165,3 +165,30 @@
   del límite de módulo (`csrf.js`), por lo que no vincula `cookieParser()` con `doubleCsrfProtection`.
 - Decisión del equipo: no se modifica el código. La protección se comprueba con tests
   (`server/tests/helpers/csrf.js`: sin token → 403) y con `npm test` / `npm run lint` limpios.
+
+## 2026-12-26 · Detalle de partido y campos de disponibilidad (Sprint 4)
+
+- Modelo Partido: se añaden `estado` (String, enum ['abierta','completa','cancelada'], default 'abierta') y `plazasOcupadas` (Number, default 0, min 0).
+- Endpoint detalle: GET /api/partidos/:id (ya existente, autenticado) devuelve además `estado` y `plazasOcupadas`.
+- Endpoint listado público: GET /api/partidos/publicos incluye `estado` y `plazasOcupadas` en cada partido.
+- Frontend: client/src/api.js con obtenerPartido(id); componente client/src/PartidoDetalle.jsx con estados de carga, error (partido no encontrado o no disponible) y éxito; integrado en App.jsx navegando desde PartidosPublicos al clic en una tarjeta.
+- Si el partido no existe (404) o su estado no es 'abierta', se muestra un mensaje y no se presenta información del partido.
+- Pruebas: server/tests/partidos/obtenerPartido.test.js (ampliar con nuevos campos) y client/src/PartidoDetalle.test.jsx.
+
+## 2026-12-26 · Envío de token CSRF desde el cliente (Sprint 4)
+
+- Función `obtenerTokenCsrf()` en `client/src/api.js`: llama a `GET /api/csrf-token`, guarda el token en memoria y lo reenvía en la cabecera `X-CSRF-Token` de cada petición mutante (POST/PUT/PATCH/DELETE), junto con `credentials: 'include'` para las cookies.
+- Función centralizada `fetchConCsrf()` que gestiona la obtención del token y el envío de la cabecera en todas las peticiones mutantes.
+- Las funciones `registerUser`, `loginUser`, `logoutUser`, `crearPartido` y `registrarPolideportivo` usan `fetchConCsrf`.
+- Las peticiones de solo lectura (`obtenerPolideportivos`, `obtenerMisPartidos`, `obtenerPartidosPublicos`, `obtenerPartido`) no envían el token CSRF (CSRF solo protege métodos mutantes).
+- Pruebas: `client/src/api.test.jsx` y actualización de `Register.test.jsx`, `Login.test.jsx` y `CrearPartido.test.jsx` para mockear `GET /api/csrf-token`.
+
+## 2026-12-26 · Listado de partidos públicos (Sprint 4)
+
+- Endpoint: GET /api/partidos/publicos (autenticado con cookie JWT, reutiliza middleware authenticate).
+- Arquitectura backend: ruta (partido.js) → controlador (partido.controller.js → listarPartidosPublicos) → modelo (Partido.js).
+- Sin filtro por organizador: devuelve todos los partidos creados, ordenados por fecha y hora ascendente (más próxima primero).
+- Cada partido incluye: id, título, fecha, hora, modalidad, precio, maximoJugadores, organizador (populado name email) y polideportivo (populado nombre direccion ciudad).
+- No se añade el campo estado ni colección de inscripción en este MVP; "disponibles" = todos los partidos creados. El filtrado de partidos queda pendiente para otro compañero más tarde.
+- Frontend: client/src/api.js con obtenerPartidosPublicos(); componente client/src/PartidosPublicos.jsx con estados de carga, vacío, error y reintento; integrado en App.jsx.
+- Pruebas: server/tests/partidos/listarPartidosPublicos.test.js y client/src/PartidosPublicos.test.jsx.
